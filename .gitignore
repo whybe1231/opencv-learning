@@ -24,6 +24,8 @@ compile_commands.json
 *.iobj
 *.ipdb
 *.exp
+*.recipe
+*.FileListAbsolute.txt
 
 # --- IDE / Editor ---
 .idea/
