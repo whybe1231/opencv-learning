@@ -2,6 +2,12 @@
 
 个人 OpenCV 学习仓库。opencv 为 4.14.0 版本（官方 Windows 预编译版），语言 C++，IDE 为 Visual Studio 2022，平台 Windows x64。
 
+仓库包含三部分内容：
+
+- `OpencvWorld/` —— Visual Studio 练习工程（最小的 OpenCV 程序）
+- `doc/` —— 学习手册与实测笔记
+- `opencv-docs/` —— OpenCV 4.14.0 官方文档的离线镜像（教程与模块说明已中文化）
+
 ## 开发环境
 
 | 项目 | 值 |
@@ -19,8 +25,13 @@
 opencv-learning/
 ├── .gitignore                               # Git 忽略规则
 ├── README.md                                # 本文件
-├── doc/                                     # 学习笔记与实测文档
+├── doc/                                     # 学习手册与实测文档
+│   ├── OpenCV学习手册.md                     # 12 周 C++ 零基础详解版（24 个实验，含环境搭建与附录）
 │   └── imread-supported-image-formats.md    # cv::imread 支持的图片格式实测（OpenCV 4.14.0）
+├── opencv-docs/                             # OpenCV 4.14.0 官方文档离线镜像
+│   ├── README.md                            # 镜像说明、翻译范围、完成状态、如何查看英文原文
+│   ├── origins/                             # 被翻译的 775 页英文原文备份（与 4.14.0/ 同结构）
+│   └── 4.14.0/                              # 镜像本体（约 349 MB，随仓库入库），入口 index.html
 └── OpencvWorld/                             # Visual Studio 解决方案目录
     ├── OpencvWorld.sln                      # 解决方案文件
     ├── OpencvWorld.vcxproj                  # 工程文件，OpenCV 头文件/库路径写在这里
@@ -33,6 +44,17 @@ opencv-learning/
 ```
 
 `.vs/`（VS 缓存）和 `OpencvWorld.sdf`（IntelliSense 数据库）也存在于 `OpencvWorld/` 下，属于本机生成物，已被 `.gitignore` 忽略。
+
+## 离线文档镜像
+
+`opencv-docs/4.14.0/` 是 <https://docs.opencv.org/4.14.0/> 的完整镜像（13,845 个文件，保持原目录结构和相对链接），双击 `opencv-docs/4.14.0/index.html` 即可离线浏览，站内搜索可用。`doc/OpenCV学习手册.md` 也以它作为本地文档来源。
+
+- **已中文化**：775 页教程与模块说明页（教程 382 + 模块组 282 + 其它说明 111），共 46,464 个文字块；代码、函数名、类名、签名一律保留英文。
+- **保留英文**：class / struct / namespace / 目录等 API 参考页（约 5,200 页）和头文件页（约 1,100 页）。
+- **英文原文**：被翻译的 775 页原版在 `opencv-docs/origins/` 下，路径与镜像一一对应，例如 `origins/d1/dfb/intro.html`。
+- 镜像目录约 349 MB（连同 `origins/` 共约 383 MB），**已随仓库入库**，克隆或拉取后即可离线浏览，无需重新抓取；首次克隆体积较大，建议在网络良好时进行。
+
+详细说明（完成状态、翻译规则、如何整站还原为英文）见 [opencv-docs/README.md](opencv-docs/README.md)。
 
 ## 构建与运行
 
@@ -121,10 +143,13 @@ int main() {
 
 | 文档 | 内容 |
 | --- | --- |
+| [doc/OpenCV学习手册.md](doc/OpenCV学习手册.md) | 12 周 C++ 零基础详解版（2026-11）：第 0 章环境搭建（官方预编译包 / CMake 两种方式，含 VS 配置与自检清单）→ 12 周课程（Mat 基础、像素遍历、滤波与直方图、阈值/边缘/形态学、几何变换、轮廓与模板匹配、特征点匹配、视频与检测、相机标定、复习与毕业项目）→ 24 个实验（EXP-01~24，含验收标准）→ 附录 A–D（结业自测、Windows 常见坑、资源清单、最小数学工具箱） |
 | [doc/imread-supported-image-formats.md](doc/imread-supported-image-formats.md) | `cv::imread` 在 OpenCV 4.14.0 预编译版上的图片格式逐个实测；按内容识别格式、默认转 BGR、失败的两种表现；OpenEXR 默认关闭与开启方法；`getBuildInformation()` / `haveImageReader()` 自查方法；附录记录本机 Windows SDK 10.0.26100.0 安装不完整的绕过办法 |
+| [opencv-docs/README.md](opencv-docs/README.md) | 离线镜像说明：完成状态、翻译范围与规则、如何查看英文原文、如何整站还原、已知限制 |
 
 ## 已知问题
 
 - **编译产物被 Git 跟踪**：`.gitignore` 没有忽略 `x64/` 和 `*.exe`，`OpencvWorld/x64/Release/OpencvWorld.exe` 已入库，每次重新编译都会产生 diff。建议把 `x64/`、`*.exe` 加进 `.gitignore`，并执行 `git rm --cached OpencvWorld/x64/Release/OpencvWorld.exe`。
-- **`.gitignore` 与仓库不匹配**：现有规则是从其它项目复制来的，大量条目（AFSIM 相关的 `*.aer`、`*.evt`、`wsf_extensions.hpp`、`swdev/dependencies/` 等）与本项目无关；而 `x64/`、`*.exe`、`*.recipe`、`out.png` 又没有覆盖，`git status` 里会一直挂着未跟踪文件。
+- **`.gitignore` 与仓库不匹配**：现有规则是从其它项目复制来的，大量条目（AFSIM 相关的 `*.aer`、`*.evt`、`wsf_extensions.hpp`、`swdev/dependencies/` 等）与本项目无关；`x64/`、`*.exe`、`*.recipe`、`out.png` 又没有覆盖。
 - **源码注释引用了不存在的"附录B"**：`OpencvWorld.cpp` 里"中文路径有坑，见附录B"指向原始教程的附录，本仓库没有这个附录。
+- **手册引用的备份文件不存在**：`doc/OpenCV学习手册.md` 开头提到的 `OpenCV学习手册.原始提纲备份.md` 在仓库中没有。
