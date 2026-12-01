@@ -26,6 +26,7 @@ compile_commands.json
 *.exp
 *.recipe
 *.FileListAbsolute.txt
+*.exe
 
 # --- IDE / Editor ---
 .idea/
