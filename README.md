@@ -1,12 +1,13 @@
 # opencv-learning
 
-个人 OpenCV 学习仓库。opencv 为 4.14.0 版本（官方 Windows 预编译版），语言 C++，IDE 为 Visual Studio 2022，平台 Windows x64。
+个人 OpenCV 学习仓库。OpenCV 为 4.14.0 版本（官方 Windows 预编译版），语言 C++，IDE 为 Visual Studio 2022，平台 Windows x64。
 
 仓库包含以下内容：
 
 - `CaseProjects/` —— 解决方案 `OpencvWorld.sln` 与所有案例工程都在这里，以后新增工程也建在此目录下
 - `CaseProjects/OpencvWorld/` —— 最小的 OpenCV 程序（读图 → 显示 → 存图）
 - `CaseProjects/ConvolutionKernel/` —— 卷积核示例工程：同一个 `filter2D` 换三组权重，得到模糊 / 锐化 / 竖直边缘
+- `demos/` —— 配合学习手册的可交互网页示意图（单文件 HTML，双击即可打开）
 - `doc/` —— 学习手册与实测笔记
 - `opencv-docs/` —— OpenCV 4.14.0 官方文档的离线镜像（教程与模块说明已中文化）
 - `push-github.ps1` —— 推送到 GitHub 的辅助脚本，自动检测本机代理（git 不读系统代理，见[推送到 GitHub](#推送到-github)）
@@ -28,6 +29,8 @@
 opencv-learning/
 ├── .gitignore                               # Git 忽略规则
 ├── README.md                                # 本文件
+├── demos/                                   # 配合学习手册的可交互网页示意图（单文件 HTML，无外部依赖）
+│   └── pinhole-camera-model.html            # 第 10 周：针孔相机模型，一张图读懂焦距、主点与像素帧
 ├── doc/                                     # 学习手册与实测文档
 │   ├── OpenCV学习手册.md                     # 12 周 C++ 零基础详解版（24 个实验，含环境搭建与附录）
 │   └── imread-supported-image-formats.md    # cv::imread 支持的图片格式实测（OpenCV 4.14.0）
@@ -79,15 +82,15 @@ opencv-learning/
 
 ### 方式二：命令行（MSBuild）
 
-在 VS 的开发者命令提示符中，于仓库根目录执行：
+在普通的命令提示符（cmd）中，于仓库根目录直接调用 VS 自带的 MSBuild（已实测可编译两个工程；用 PowerShell 时要在整条命令前加 `&`）：
 
 ```bat
-msbuild CaseProjects\OpencvWorld.sln /p:Configuration=Release /p:Platform=x64
+"C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe" CaseProjects\OpencvWorld.sln /p:Configuration=Release /p:Platform=x64
 ```
 
-以上会编译两个工程；只编译其中一个，加 `/t:ConvolutionKernel`（或 `/t:OpencvWorld`）。
+以上会编译两个工程，产物同样在 `CaseProjects/x64/Release/`；只编译其中一个，加 `/t:ConvolutionKernel`（或 `/t:OpencvWorld`）。
 
-本机直接运行 `vcvars64.bat` 后编译会报 `C1083`（找不到 `float.h`），原因是 Windows SDK `10.0.26100.0` 安装不完整，绕过办法见 `doc/imread-supported-image-formats.md` 文末附录。VS 界面里编译不受影响；不经 `vcvars64.bat`、直接调用 VS 自带的 `C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe` 也能正常编译。
+注意**不要**先运行 `vcvars64.bat` 再编译（"VS 开发者命令提示符"会自动运行它）：本机那样会报 `C1083`（找不到 `float.h`），原因是 Windows SDK `10.0.26100.0` 安装不完整（`Include` 目录下 26100 只有一个未解压的 `.rar`），绕过办法见 `doc/imread-supported-image-formats.md` 文末附录。VS 界面里编译不受影响。
 
 ### 运行前提
 
@@ -240,10 +243,10 @@ VPN 开着、浏览器能打开 GitHub，但 `git push` 直连失败时，用 `p
 | [doc/OpenCV学习手册.md](doc/OpenCV学习手册.md) | 12 周 C++ 零基础详解版（2026-11）：第 0 章环境搭建（官方预编译包 / CMake 两种方式，含 VS 配置与自检清单）→ 12 周课程（Mat 基础、像素遍历、滤波与直方图、阈值/边缘/形态学、几何变换、轮廓与模板匹配、特征点匹配、视频与检测、相机标定、复习与毕业项目）→ 24 个实验（EXP-01~24，含验收标准）→ 附录 A–D（结业自测、Windows 常见坑、资源清单、最小数学工具箱） |
 | [doc/imread-supported-image-formats.md](doc/imread-supported-image-formats.md) | `cv::imread` 在 OpenCV 4.14.0 预编译版上的图片格式逐个实测；按内容识别格式、默认转 BGR、失败的两种表现；OpenEXR 默认关闭与开启方法；`getBuildInformation()` / `haveImageReader()` 自查方法；附录记录本机 Windows SDK 10.0.26100.0 安装不完整的绕过办法 |
 | [opencv-docs/README.md](opencv-docs/README.md) | 离线镜像说明：完成状态、翻译范围与规则、如何查看英文原文、如何整站还原、已知限制 |
+| [demos/pinhole-camera-model.html](demos/pinhole-camera-model.html) | 配合手册第 10 周（相机模型与标定）的可交互示意图：针孔相机成像几何，焦距 / 主点 / 像素帧在图里的位置，相似三角形如何给出 `h = f·X/Z`；可拖动空间点 P 观察像点 p 的移动。单文件 HTML、无外部依赖，浏览器直接打开 |
 
 ## 已知问题
 
-- **编译产物被 Git 跟踪**：`.gitignore` 已有 `*.exe`，但 `OpencvWorld.exe` 在加规则之前就已入库，所以仍被跟踪（现位于旧输出目录 `CaseProjects/OpencvWorld/x64/Release/`，每次重新编译都会产生 diff）。建议执行 `git rm --cached CaseProjects/OpencvWorld/x64/Release/OpencvWorld.exe` 解除跟踪，并把 `x64/` 加进 `.gitignore`。
 - **`.gitignore` 与仓库不匹配**：现有规则是从其它项目复制来的，大量条目（AFSIM 相关的 `*.aer`、`*.evt`、`wsf_extensions.hpp`、`swdev/dependencies/` 等）与本项目无关；`x64/`、`out.png` 又没有覆盖。
 - **源码注释引用了不存在的"附录B"**：`OpencvWorld.cpp` 里"中文路径有坑，见附录B"指向原始教程的附录，本仓库没有这个附录。
 - **手册引用的备份文件不存在**：`doc/OpenCV学习手册.md` 开头提到的 `OpenCV学习手册.原始提纲备份.md` 在仓库中没有。
