@@ -4,8 +4,9 @@
 
 仓库包含以下内容：
 
-- `OpencvWorld/` —— Visual Studio 解决方案所在目录，也是最小的 OpenCV 程序（读图 → 显示 → 存图）
-- `ConvolutionKernel/` —— 卷积核示例工程：同一个 `filter2D` 换三组权重，得到模糊 / 锐化 / 竖直边缘
+- `CaseProjects/` —— 解决方案 `OpencvWorld.sln` 与所有案例工程都在这里，以后新增工程也建在此目录下
+- `CaseProjects/OpencvWorld/` —— 最小的 OpenCV 程序（读图 → 显示 → 存图）
+- `CaseProjects/ConvolutionKernel/` —— 卷积核示例工程：同一个 `filter2D` 换三组权重，得到模糊 / 锐化 / 竖直边缘
 - `doc/` —— 学习手册与实测笔记
 - `opencv-docs/` —— OpenCV 4.14.0 官方文档的离线镜像（教程与模块说明已中文化）
 - `push-github.ps1` —— 推送到 GitHub 的辅助脚本，自动检测本机代理（git 不读系统代理，见[推送到 GitHub](#推送到-github)）
@@ -34,24 +35,25 @@ opencv-learning/
 │   ├── README.md                            # 镜像说明、翻译范围、完成状态、如何查看英文原文
 │   ├── origins/                             # 被翻译的 775 页英文原文备份（与 4.14.0/ 同结构）
 │   └── 4.14.0/                              # 镜像本体（约 349 MB，随仓库入库），入口 index.html
-├── ConvolutionKernel/                       # 卷积核示例工程（由 OpencvWorld.sln 通过 ..\ 引用）
-│   ├── ConvolutionKernel.vcxproj            # 工程文件，OpenCV 路径同样只写在 Release|x64
-│   ├── ConvolutionKernel.vcxproj.filters    # 筛选器定义
-│   ├── ConvolutionKernel.vcxproj.user       # 用户个人设置（当前为空）
-│   └── ConvolutionKernel.cpp                # 唯一的源文件：模糊 / 锐化 / 竖直边缘三种核
 ├── push-github.ps1                          # 推送到 GitHub：自动检测本机代理并实测连通后推送
-└── OpencvWorld/                             # Visual Studio 解决方案目录
-    ├── OpencvWorld.sln                      # 解决方案文件，包含 OpencvWorld 和 ../ConvolutionKernel 两个工程
-    ├── OpencvWorld.vcxproj                  # 工程文件，OpenCV 头文件/库路径写在这里
-    ├── OpencvWorld.vcxproj.filters          # 解决方案资源管理器的筛选器定义
-    ├── OpencvWorld.vcxproj.user             # 用户个人设置（当前为空）
-    ├── OpencvWorld.cpp                      # 唯一的源文件：读图 → 打印尺寸 → 显示 → 写出
-    ├── out.png                              # 程序运行时 cv::imwrite 写出的图片
-    ├── x64/Release/                         # 最终产物：两个工程的 .exe（OpencvWorld.exe、ConvolutionKernel.exe）及 .pdb
-    └── OpencvWorld/x64/Release/             # 中间文件：.obj、.iobj、.ipdb、.log 等
+└── CaseProjects/                            # 解决方案与所有案例工程，以后新增工程也建在此目录下
+    ├── OpencvWorld.sln                      # 解决方案文件，用相对路径引用下面的各工程
+    ├── x64/Release/                         # 最终产物：所有工程的 .exe（OpencvWorld.exe、ConvolutionKernel.exe）及 .pdb
+    ├── OpencvWorld/                         # 最小的 OpenCV 程序（读图 → 显示 → 存图）
+    │   ├── OpencvWorld.vcxproj              # 工程文件，OpenCV 头文件/库路径写在这里
+    │   ├── OpencvWorld.vcxproj.filters      # 解决方案资源管理器的筛选器定义
+    │   ├── OpencvWorld.vcxproj.user         # 用户个人设置（当前为空）
+    │   ├── OpencvWorld.cpp                  # 唯一的源文件：读图 → 打印尺寸 → 显示 → 写出
+    │   ├── out.png                          # 程序运行时 cv::imwrite 写出的图片
+    │   └── OpencvWorld/x64/Release/         # 中间文件：.obj、.iobj、.ipdb、.log 等
+    └── ConvolutionKernel/                   # 卷积核示例工程：同一个 filter2D 换三组权重，得到模糊 / 锐化 / 竖直边缘
+        ├── ConvolutionKernel.vcxproj        # 工程文件，OpenCV 路径同样只写在 Release|x64
+        ├── ConvolutionKernel.vcxproj.filters    # 筛选器定义
+        ├── ConvolutionKernel.vcxproj.user       # 用户个人设置（当前为空）
+        └── ConvolutionKernel.cpp                # 唯一的源文件：模糊 / 锐化 / 竖直边缘三种核
 ```
 
-`.vs/`（VS 缓存）和 `OpencvWorld.sdf`（IntelliSense 数据库）也存在于 `OpencvWorld/` 下，属于本机生成物，已被 `.gitignore` 忽略。编译后还会出现 `ConvolutionKernel/x64/`（中间文件；若单独编译该工程而不经过解决方案，`ConvolutionKernel.exe` 也会落在这里）。
+`.vs/`（VS 缓存）在 `CaseProjects/` 下，属于本机生成物，已被 `.gitignore` 忽略。各工程目录下的子文件夹（如 `OpencvWorld/OpencvWorld/x64/Release/`、`ConvolutionKernel/Convolut.089a104f/`）是中间文件，按扩展名被 `.gitignore` 忽略；若单独编译某个工程而不经过解决方案，它的 `.exe` 会落在该工程目录下的 `x64/Release/`。
 
 ## 离线文档镜像
 
@@ -68,11 +70,11 @@ opencv-learning/
 
 ### 方式一：Visual Studio（推荐）
 
-1. 用 VS 2022 打开 `OpencvWorld/OpencvWorld.sln`。解决方案里有两个工程：`OpencvWorld` 和 `ConvolutionKernel`。
+1. 用 VS 2022 打开 `CaseProjects/OpencvWorld.sln`。解决方案里有两个工程：`OpencvWorld` 和 `ConvolutionKernel`。
 2. 配置切换到 **Release / x64**。两个工程都只有这一个配置写了 OpenCV 路径，其它三个配置会编译失败（见[工程配置说明](#工程配置说明)）。
-3. 生成 → 生成解决方案（`Ctrl+Shift+B`）。解决方案目录是 `OpencvWorld/`，所以**两个工程的 exe 都在 `OpencvWorld/x64/Release/`**：`OpencvWorld.exe`、`ConvolutionKernel.exe`。
+3. 生成 → 生成解决方案（`Ctrl+Shift+B`）。VS 把输出放在 `$(SolutionDir)$(Platform)\$(Configuration)\`，解决方案目录是 `CaseProjects/`，所以**所有工程的 exe 都在 `CaseProjects/x64/Release/`**：`OpencvWorld.exe`、`ConvolutionKernel.exe`。
 4. 调试 → 开始执行不调试（`Ctrl+F5`）运行的是"启动项目"。要切换：在解决方案资源管理器里右键另一个工程 → 设为启动项目。
-   - `OpencvWorld.exe`：弹出 `demo` 窗口显示图片，按任意键关闭；同时在运行目录（VS 里默认是 `OpencvWorld/`）写出 `out.png`。
+   - `OpencvWorld.exe`：弹出 `demo` 窗口显示图片，按任意键关闭；同时在运行目录（VS 里默认是工程目录 `CaseProjects/OpencvWorld/`）写出 `out.png`。
    - `ConvolutionKernel.exe`：同时弹出 `1-blur`、`2-sharpen`、`3-edges` 三个窗口，按任意键一起关闭（见[ConvolutionKernel.cpp](#示例程序convolutionkernelcpp)）。
 
 ### 方式二：命令行（MSBuild）
@@ -80,20 +82,35 @@ opencv-learning/
 在 VS 的开发者命令提示符中，于仓库根目录执行：
 
 ```bat
-msbuild OpencvWorld\OpencvWorld.sln /p:Configuration=Release /p:Platform=x64
+msbuild CaseProjects\OpencvWorld.sln /p:Configuration=Release /p:Platform=x64
 ```
 
 以上会编译两个工程；只编译其中一个，加 `/t:ConvolutionKernel`（或 `/t:OpencvWorld`）。
 
-本机直接运行 `vcvars64.bat` 后编译会报 `C1083`（找不到 `float.h`），原因是 Windows SDK `10.0.26100.0` 安装不完整，绕过办法见 `doc/imread-supported-image-formats.md` 文末附录。VS 界面里编译不受影响。
+本机直接运行 `vcvars64.bat` 后编译会报 `C1083`（找不到 `float.h`），原因是 Windows SDK `10.0.26100.0` 安装不完整，绕过办法见 `doc/imread-supported-image-formats.md` 文末附录。VS 界面里编译不受影响；不经 `vcvars64.bat`、直接调用 VS 自带的 `C:\Program Files\Microsoft Visual Studio\2022\Professional\MSBuild\Current\Bin\MSBuild.exe` 也能正常编译。
 
 ### 运行前提
 
 - **输入图片**：两个工程的源码都写死了 `E:/Learning/test.jpg`，换机器要先改路径。源码注释提示中文路径可能读取失败，建议用纯 ASCII 路径。
 - **DLL**：运行时必须能找到 `opencv_world4140.dll`。本机 `E:\OpenCV\opencv\build\x64\vc16\bin` 已在 `PATH` 里；换机器时三选一：
    1. 把该目录加入 `PATH`；
-   2. 把 DLL 复制到 `.exe` 同目录（经解决方案编译时是 `OpencvWorld/x64/Release/`）；
+   2. 把 DLL 复制到 `.exe` 同目录（经解决方案编译时是 `CaseProjects/x64/Release/`，所有工程共用这一份）；
    3. 在项目属性 → 配置属性 → 调试 → 环境 中填 `PATH=E:\OpenCV\opencv\build\x64\vc16\bin;%PATH%`。
+
+### 在解决方案下新增工程
+
+所有案例工程都放在 `CaseProjects/` 下，一个工程一个子目录，统一挂在 `OpencvWorld.sln` 里。在 VS 中：解决方案资源管理器 → 右键"解决方案 'OpencvWorld'" → 添加 → 新建项目，选好模板后，在"配置新项目"对话框里填：
+
+- **项目名称**：例如 `MyDemo`，VS 会用它命名子目录和 `.vcxproj`；
+- **位置**：`E:\Learning\opencv-learning\CaseProjects` —— 不要选进某个已有工程的目录，也不要选仓库根目录。
+
+创建后检查三点：
+
+1. **目录**：工程应落在 `CaseProjects/MyDemo/MyDemo.vcxproj`，`OpencvWorld.sln` 里自动多出一行 `Project(...) = "MyDemo", "MyDemo\MyDemo.vcxproj", "{…}"`（路径相对于 `.sln`，VS 自动维护，不用手改）。
+2. **OpenCV 路径**：新工程默认没有 OpenCV 配置，要按[工程配置说明](#工程配置说明)在 **Release|x64** 下补上附加包含目录、附加库目录、附加依赖项三项，否则 `#include <opencv2/opencv.hpp>` 找不到。
+3. **输出与运行目录**：`.exe` 统一输出到 `CaseProjects/x64/Release/`（解决方案级目录，所有工程共用一份 DLL 即可）；调试时的运行目录默认是工程自己的目录 `CaseProjects/MyDemo/`，源码里用相对路径读写的图片（如 `out.png`）都相对这里。
+
+把**已有**工程加进来则是：右键解决方案 → 添加 → 现有项目，选中 `CaseProjects/<工程名>/<工程名>.vcxproj`。
 
 ## 工程配置说明
 
@@ -226,8 +243,7 @@ VPN 开着、浏览器能打开 GitHub，但 `git push` 直连失败时，用 `p
 
 ## 已知问题
 
-- **编译产物被 Git 跟踪**：`.gitignore` 没有忽略 `x64/` 和 `*.exe`，`OpencvWorld/x64/Release/OpencvWorld.exe` 已入库，每次重新编译都会产生 diff；`ConvolutionKernel.exe` 的两份副本（`OpencvWorld/x64/Release/` 与 `ConvolutionKernel/x64/Release/`）目前是未跟踪状态，`git add .` 会把它们一起加进去。建议把 `x64/`、`*.exe` 加进 `.gitignore`，并执行 `git rm --cached OpencvWorld/x64/Release/OpencvWorld.exe`。
-- **`.gitignore` 与仓库不匹配**：现有规则是从其它项目复制来的，大量条目（AFSIM 相关的 `*.aer`、`*.evt`、`wsf_extensions.hpp`、`swdev/dependencies/` 等）与本项目无关；`x64/`、`*.exe`、`*.recipe`、`out.png` 又没有覆盖。
-- **解决方案文件的位置容易误解**：`OpencvWorld.sln` 放在 `OpencvWorld/` 目录里，却通过 `..\ConvolutionKernel\` 引用另一个工程。VS 把输出放在 `$(SolutionDir)$(Platform)\$(Configuration)\`，所以 `ConvolutionKernel.exe` 会出现在 `OpencvWorld/x64/Release/` 而不是自己的目录下。若想各归各位，可把 `.sln` 移到仓库根目录并修正其中的相对路径。
+- **编译产物被 Git 跟踪**：`.gitignore` 已有 `*.exe`，但 `OpencvWorld.exe` 在加规则之前就已入库，所以仍被跟踪（现位于旧输出目录 `CaseProjects/OpencvWorld/x64/Release/`，每次重新编译都会产生 diff）。建议执行 `git rm --cached CaseProjects/OpencvWorld/x64/Release/OpencvWorld.exe` 解除跟踪，并把 `x64/` 加进 `.gitignore`。
+- **`.gitignore` 与仓库不匹配**：现有规则是从其它项目复制来的，大量条目（AFSIM 相关的 `*.aer`、`*.evt`、`wsf_extensions.hpp`、`swdev/dependencies/` 等）与本项目无关；`x64/`、`out.png` 又没有覆盖。
 - **源码注释引用了不存在的"附录B"**：`OpencvWorld.cpp` 里"中文路径有坑，见附录B"指向原始教程的附录，本仓库没有这个附录。
 - **手册引用的备份文件不存在**：`doc/OpenCV学习手册.md` 开头提到的 `OpenCV学习手册.原始提纲备份.md` 在仓库中没有。

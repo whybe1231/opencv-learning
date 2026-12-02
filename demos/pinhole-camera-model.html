@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>针孔相机模型：一张图读懂焦距、主点和帧</title>
+<style>
+:root{
+  --paper:#e9edf1;--card:#fff;--ink:#14202b;--ink-2:#52626f;--line:#d3dae0;
+  --chamber:#0c1424;--grid:#19243d;
+  --light:#ffb340;--light-2:#ffe2a8;--glass:#6fd6c3;--accent:#ff6b6b;--steel:#8ea2be;--steel-2:#5c6f8a;
+  --font-display:"DengXian","等线","Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-body:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --font-mono:"Cascadia Mono","Consolas","JetBrains Mono","SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font:15px/1.7 var(--font-body);-webkit-font-smoothing:antialiased}
+.page{max-width:1440px;margin:0 auto;padding:44px 28px 72px}
+.eyebrow{font:600 12px/1 var(--font-mono);letter-spacing:.14em;color:var(--ink-2)}
+h1{font:700 40px/1.2 var(--font-display);margin:14px 0 12px}
+.lead{max-width:760px;margin:0;color:var(--ink-2);font-size:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:28px;align-items:start;margin-top:30px}
+.side{position:sticky;top:24px;display:grid;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h2{font:700 17px/1.3 var(--font-display);margin:0 0 12px}
+
+/* 舞台：暗箱 */
+.stage{background:var(--chamber);border-radius:14px;overflow:hidden;box-shadow:0 24px 48px -28px rgba(12,20,36,.6)}
+.hud{display:flex;flex-wrap:wrap;gap:6px 24px;padding:13px 20px;border-bottom:1px solid var(--grid);font:13px/1.6 var(--font-mono);color:var(--steel)}
+.hud b{font-weight:600;color:var(--light);font-variant-numeric:tabular-nums}
+.caption{margin:10px 4px 0;color:var(--ink-2);font-size:13px}
+#stage{display:block;width:100%;height:auto}
+#stage text{user-select:none;-webkit-user-select:none}
+.layer{opacity:0;transition:opacity .45s ease}
+.layer.on{opacity:1}
+.layer:not(.on){pointer-events:none}
+#stage.walking .layer.on:not(.now){opacity:.72}
+.layer.now{filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
+.lbl{font-size:14px;fill:#c9d5e3}
+.lbl-light{fill:var(--light-2)}.lbl-glass{fill:#9fe8d9}.lbl-acc{fill:#ff8f8f}
+.lbl-mono{font-family:var(--font-mono);fill:#c9d5e3}
+.axis{stroke:var(--steel);stroke-width:1.5;fill:none}
+.plate{stroke:var(--steel-2);stroke-width:6;stroke-linecap:round}
+.screen{fill:var(--glass);fill-opacity:.75}
+.pp{fill:var(--accent)}
+.ray{stroke:var(--light);stroke-width:2.5;stroke-linecap:round}
+.ray-glow{stroke:var(--light);stroke-width:10;stroke-linecap:round;opacity:.18}
+.drop{stroke:var(--steel);stroke-width:1.2;stroke-dasharray:3 5}
+.ruler{stroke:var(--steel-2);stroke-width:1}
+.bracket{stroke:var(--light-2);stroke-width:1.2;fill:none}
+.tri{fill-opacity:.26;stroke-width:1}
+.tri-light{fill:var(--light);stroke:var(--light);stroke-opacity:.7}.tri-glass{fill:var(--glass);stroke:var(--glass);stroke-opacity:.7}
+.halo{opacity:0;fill:none;stroke-width:2;transform-box:fill-box;transform-origin:center}
+.now .halo{opacity:1;animation:ping 1.4s ease-out infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+#g-film{opacity:0;transition:opacity .4s}
+#g-film.show{opacity:1}
+.box{fill:rgba(255,255,255,.03);stroke:var(--steel-2);stroke-dasharray:4 4}
+.film{stroke:#9fe8d9;stroke-width:5;stroke-linecap:round}
+.spot-neg{fill:#9fe8d9}
+#pHit{cursor:grab}
+#stage.grabbing #pHit{cursor:grabbing}
+#dragHint{opacity:0;transition:opacity .3s;pointer-events:none}
+#dragHint.show{opacity:1}
+#dragHint rect{fill:rgba(255,255,255,.08);stroke:var(--steel-2)}
+#dragHint text{font-size:12px;fill:#c9d5e3}
+
+/* 控件 */
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 22px;margin-top:16px}
+.slider{display:grid;gap:2px}
+.slider-name{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-2)}
+.slider-name output{font:600 14px var(--font-mono);color:var(--ink)}
+.slider input{width:100%;accent-color:var(--light);margin:8px 0 0}
+.switches{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:16px;font-size:14px;color:var(--ink-2)}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.switch input{accent-color:var(--light);width:16px;height:16px;margin:0}
+.presets{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.chip{font:13px var(--font-body);padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--steel);background:var(--paper)}
+.chip:focus-visible,.btn:focus-visible,.step:focus-visible,.link:focus-visible{outline:3px solid rgba(255,179,64,.55);outline-offset:2px}
+
+/* 讲解面板 */
+.walk-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.walk-head h2{margin:0}
+.walk-head span{font:12px var(--font-mono);color:var(--ink-2)}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:9px;top:16px;bottom:16px;width:2px;background:var(--line)}
+.step{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:none;font:14px var(--font-body);color:var(--ink-2);text-align:left;cursor:pointer}
+.step:hover{background:var(--paper)}
+.step .dot{position:relative;z-index:1;flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.step.done .dot{background:var(--steel);border-color:var(--steel)}
+.step.now{color:var(--ink);font-weight:600;background:var(--paper)}
+.step.now .dot{background:var(--light);border-color:var(--light);box-shadow:0 0 0 4px rgba(255,179,64,.22)}
+.step-body{margin-top:14px;padding:16px 18px;border-radius:10px;background:var(--paper);min-height:190px}
+.step-body.in{animation:fadeUp .35s ease-out}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.step-body h3{margin:0 0 6px;font:700 17px/1.3 var(--font-display)}
+.step-body p{margin:0;color:var(--ink-2)}
+.formula{margin:12px 0 0;padding:12px 14px;border-radius:8px;background:var(--chamber);color:var(--light-2);font:13px/1.75 var(--font-mono);white-space:pre-wrap}
+.formula[hidden]{display:none}
+.f-light{color:var(--light)}.f-glass{color:var(--glass)}.f-dim{color:var(--steel)}
+.walk-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{font:600 14px var(--font-body);padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--steel)}
+.btn-primary{background:var(--light);border-color:var(--light);color:#1b1407}
+.btn-primary:hover{background:#ffc266;border-color:#ffc266}
+
+/* 疑问 */
+.faq h3{font:600 15px/1.4 var(--font-body);margin:0 0 4px}
+.faq p{margin:0 0 14px;color:var(--ink-2)}
+.faq p:last-child{margin-bottom:0}
+.link{font:inherit;color:#9a5b00;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* 下方 */
+.lower{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.pix-wrap{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:18px;align-items:center}
+#pix{width:100%;max-width:300px;height:auto;display:block}
+.pix-frame{fill:var(--chamber);stroke:var(--steel-2)}
+.pix-mid{stroke:var(--steel-2);stroke-dasharray:3 5}
+.pix-seg{stroke:var(--light);stroke-width:6;stroke-opacity:.35;stroke-linecap:round}
+.pix-pt{fill:#fff6dd}
+.pix-lbl{font:11px var(--font-mono);fill:#c9d5e3}
+.pix-note p{margin:0 0 10px;color:var(--ink-2);font-size:14px}
+.pix-note p:last-child{margin-bottom:0}
+.pix-k{font-family:var(--font-mono);font-size:12.5px!important;color:var(--ink)!important}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--ink-2);font-size:13px}
+td:first-child{font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+
+@media (max-width:1040px){.layout{grid-template-columns:1fr}.side{position:static}.lower{grid-template-columns:1fr}}
+@media (max-width:640px){h1{font-size:30px}.controls{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.pix-wrap{grid-template-columns:1fr}.presets{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="eyebrow">OpenCV 学习手册 · 第 10 周 · 相机模型与标定</div>
+    <h1>针孔相机：一张图读懂焦距、主点和帧</h1>
+    <p class="lead">按顺序找出图里的五样东西，再看两个相似三角形怎么给出 h = f·X/Z。拖动 P，看像点 p 怎么移动。</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="stage">
+        <div class="hud">
+          <span>X <b id="hudX"></b> m</span>
+          <span>Z <b id="hudZ"></b> m</span>
+          <span>f <b id="hudF"></b> mm</span>
+          <span>X/Z <b id="hudR"></b></span>
+          <span>h = f·X/Z <b id="hudH"></b> mm</span>
+          <span>fx <b id="hudFx"></b> px</span>
+          <span>u = cx + fx·X/Z <b id="hudU"></b> px</span>
+        </div>
+        <svg id="stage" viewBox="0 0 1000 480" role="img" aria-label="针孔相机侧视图：光心 O、光轴 Z、成像平面、三维点 P、光线与像点 p">
+          <defs>
+            <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+            <radialGradient id="glow"><stop offset="0" stop-color="#fff6dd"/><stop offset=".3" stop-color="#ffb340" stop-opacity=".9"/><stop offset="1" stop-color="#ffb340" stop-opacity="0"/></radialGradient>
+            <linearGradient id="screenFill" x1="0" x2="1"><stop offset="0" stop-color="#6fd6c3" stop-opacity="0"/><stop offset=".5" stop-color="#6fd6c3" stop-opacity=".45"/><stop offset="1" stop-color="#6fd6c3" stop-opacity="0"/></linearGradient>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ea2be"/></marker>
+          </defs>
+          <rect width="1000" height="480" fill="#0c1424"/>
+          <rect width="1000" height="480" fill="url(#grid)"/>
+
+          <!-- 真实底片（小孔后方，倒像） -->
+          <g id="g-film">
+            <rect x="58" y="290" width="98" height="100" rx="4" class="box"/>
+            <line x1="62" y1="296" x2="62" y2="384" class="film"/>
+            <line id="rayBack" class="ray-glow"/><line id="rayBackCore" class="ray"/>
+            <circle id="spotNeg" r="4.5" class="spot-neg"/>
+            <text x="62" y="282" text-anchor="middle" class="lbl lbl-glass">真实底片</text>
+            <text id="negLbl" class="lbl lbl-glass">倒立的像</text>
+          </g>
+
+          <!-- 相似三角形 -->
+          <g id="g-triBig" class="layer" data-step="6"><polygon id="triBig" class="tri tri-glass"/></g>
+          <g id="g-triSmall" class="layer" data-step="6"><polygon id="triSmall" class="tri tri-light"/></g>
+
+          <!-- 坐标轴 -->
+          <g id="g-axisX" class="layer" data-step="4">
+            <line id="axX" class="axis" marker-end="url(#arrow)"/>
+            <text x="150" y="40" text-anchor="middle" class="lbl lbl-mono">X（向右）</text>
+          </g>
+          <g id="g-axisZ" class="layer" data-step="2">
+            <line id="axZ" class="axis" marker-end="url(#arrow)"/>
+            <text x="972" y="345" class="lbl lbl-mono">Z</text>
+          </g>
+
+          <!-- 小孔挡板 + 光心 -->
+          <g id="g-plate" class="layer" data-step="1">
+            <line class="plate" x1="156" y1="290" x2="156" y2="331"/>
+            <line class="plate" x1="156" y1="345" x2="156" y2="386"/>
+          </g>
+
+          <!-- 成像平面 -->
+          <g id="g-screen" class="layer" data-step="3">
+            <rect id="screenGlow" y="50" width="18" height="288" fill="url(#screenFill)"/>
+            <rect id="screenBar" y="50" width="6" height="288" rx="3" class="screen"/>
+            <text id="screenLbl" y="40" text-anchor="middle" class="lbl lbl-glass">成像平面</text>
+            <circle id="haloPP" cy="338" r="8" class="halo" stroke="#ff6b6b"/>
+            <circle id="pp" cy="338" r="5" class="pp"/>
+            <text id="ppLbl" y="362" class="lbl lbl-acc">主点</text>
+          </g>
+
+          <!-- 光线 -->
+          <g id="g-ray" class="layer" data-step="5">
+            <line id="rayGlow" class="ray-glow"/>
+            <line id="ray" class="ray"/>
+            <text id="rayLbl" text-anchor="middle" class="lbl lbl-light">光线</text>
+          </g>
+
+          <!-- 像点 p 与高度 h -->
+          <g id="g-p" class="layer" data-step="5">
+            <circle id="spotGlow" r="20" fill="url(#glow)"/>
+            <circle id="spot" r="4.5" fill="#fff6dd"/>
+            <text id="pLbl" text-anchor="end" class="lbl lbl-light">p · 像</text>
+            <path id="hBracket" class="bracket"/>
+            <text id="hLbl" class="lbl lbl-mono"></text>
+          </g>
+
+          <!-- 光心 O -->
+          <g id="g-O" class="layer" data-step="1">
+            <circle id="haloO" cx="156" cy="338" r="10" class="halo" stroke="#ffb340"/>
+            <circle cx="156" cy="338" r="5" fill="#fff"/>
+            <text x="144" y="324" text-anchor="end" class="lbl lbl-light">光心 O</text>
+          </g>
+
+          <!-- 3D 点 P -->
+          <g id="g-P" class="layer" data-step="4">
+            <line id="pDrop" class="drop"/>
+            <circle id="haloP" r="10" class="halo" stroke="#ffb340"/>
+            <circle id="P" r="6" fill="#fff"/>
+            <circle id="pHit" r="26" fill="transparent"/>
+            <text id="PLbl" class="lbl lbl-light">P</text>
+            <text id="xLbl" text-anchor="end" class="lbl lbl-mono"></text>
+            <g id="dragHint"><rect x="-4" y="-18" width="58" height="22" rx="11"/><text x="25" y="-2" text-anchor="middle">拖动 P</text></g>
+          </g>
+
+          <!-- 标尺 -->
+          <g id="g-rulerF" class="layer" data-step="3">
+            <line id="fLine" y1="370" y2="370" class="ruler"/>
+            <line id="fT1" x1="156" x2="156" y1="364" y2="376" class="ruler"/>
+            <line id="fT2" y1="364" y2="376" class="ruler"/>
+            <text id="fLbl" y="388" text-anchor="middle" class="lbl lbl-mono"></text>
+          </g>
+          <g id="g-rulerZ" class="layer" data-step="4">
+            <line id="zLine" y1="412" y2="412" class="ruler"/>
+            <line id="zT1" x1="156" x2="156" y1="406" y2="418" class="ruler"/>
+            <line id="zT2" y1="406" y2="418" class="ruler"/>
+            <text id="zLbl" y="406" text-anchor="middle" class="lbl lbl-mono"></text>
+          </g>
+        </svg>
+      </div>
+      <p class="caption">示意图不成比例：真实焦距只有几毫米，远小于 Z，图中把光心到成像平面的距离放大约 140 倍画出。网格一格 = 0.1 m。</p>
+
+      <div class="controls">
+        <label class="slider"><span class="slider-name"><span>X <em>· P 向右偏离光轴</em></span><output id="oX"></output></span><input id="sX" type="range" min="0" max="1.2" step="0.01" value="0.6"></label>
+        <label class="slider"><span class="slider-name"><span>Z <em>· P 的深度</em></span><output id="oZ"></output></span><input id="sZ" type="range" min="1.2" max="3" step="0.01" value="2"></label>
+        <label class="slider"><span class="slider-name"><span>f <em>· 焦距</em></span><output id="oF"></output></span><input id="sF" type="range" min="2" max="8" step="0.1" value="4"></label>
+      </div>
+      <div class="switches">
+        <label class="switch"><input type="checkbox" id="cTri">显示相似三角形</label>
+        <label class="switch"><input type="checkbox" id="cFilm">显示小孔后方的真实底片</label>
+        <span class="presets">试一试
+          <button class="chip" data-preset="far">把 P 拉远</button>
+          <button class="chip" data-preset="tele">换长焦</button>
+          <button class="chip" data-preset="center">P 正对镜头</button>
+          <button class="chip" data-preset="reset">还原</button>
+        </span>
+      </div>
+
+      <div class="lower">
+        <section class="card">
+          <h2>成像平面放大看：像素帧</h2>
+          <div class="pix-wrap">
+            <svg id="pix" viewBox="0 0 300 214" role="img" aria-label="像素坐标系示意：原点在左上角，主点在中间，像点在中线上">
+              <rect x="18" y="18" width="230.4" height="172.8" rx="4" class="pix-frame"/>
+              <line x1="18" y1="104.4" x2="248.4" y2="104.4" class="pix-mid"/>
+              <circle id="pixGlow" cy="104.4" r="16" fill="url(#glow)"/>
+              <line id="pixSeg" y1="104.4" y2="104.4" class="pix-seg"/>
+              <circle id="pixPP" cy="104.4" r="4" class="pp"/>
+              <circle id="pixPt" cy="104.4" r="4.5" class="pix-pt"/>
+              <text id="pixSegLbl" y="88" text-anchor="middle" class="pix-lbl"></text>
+              <text id="pixPPLbl" y="108" text-anchor="end" class="pix-lbl lbl-acc"></text>
+              <text id="pixPtLbl" y="108" class="pix-lbl lbl-light"></text>
+              <text x="18" y="10" class="pix-lbl">(0,0) 原点在左上角</text>
+              <text x="248" y="206" text-anchor="end" class="pix-lbl">u →（向右）</text>
+              <text x="10" y="206" class="pix-lbl">v ↓（向下）</text>
+            </svg>
+            <div class="pix-note">
+              <p>帧就是坐标系。相机帧以 O 为原点；像素帧以图像左上角为原点，单位是像素。</p>
+              <p>侧视图只画了 X–Z 平面，这里取 Y = 0，所以 v = cy = 240，像点总落在中线上。u − cx 这一段，就是成像平面上的 h 换成像素后的长度。</p>
+              <p class="pix-k">fx = f / s = <span id="pixFx"></span> px · cx = 320 · 图像 640×480 · 像元尺寸 s = 0.005 mm</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>三个概念在图里的位置</h2>
+          <table>
+            <thead><tr><th>概念</th><th>图里是哪一段</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td>焦距 f</td><td>O 到成像平面的距离</td><td>f 越大，同一个 P 的像离光轴越远，放大倍率越大</td></tr>
+              <tr><td>主点</td><td>光轴与成像平面的交点（h = 0 处）</td><td>成像平面上的零点</td></tr>
+              <tr><td>相机帧</td><td>以 O 为原点、X / Z 为轴的坐标系</td><td>P 的坐标 (X, Z) 就是相对它量出来的</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+
+    <aside class="side">
+      <section class="card walk">
+        <div class="walk-head"><h2>怎么读这张图</h2><span id="stepCount">完整图</span></div>
+        <ol class="steps" id="steps">
+          <li><button class="step" data-i="1"><span class="dot"></span>光心 O</button></li>
+          <li><button class="step" data-i="2"><span class="dot"></span>光轴</button></li>
+          <li><button class="step" data-i="3"><span class="dot"></span>成像平面</button></li>
+          <li><button class="step" data-i="4"><span class="dot"></span>3D 点 P</button></li>
+          <li><button class="step" data-i="5"><span class="dot"></span>光线</button></li>
+          <li><button class="step" data-i="6"><span class="dot"></span>相似三角形</button></li>
+          <li><button class="step" data-i="7"><span class="dot"></span>换成像素</button></li>
+        </ol>
+        <div class="step-body" id="stepBody" aria-live="polite">
+          <h3 id="stepTitle"></h3>
+          <p id="stepText"></p>
+          <pre class="formula" id="stepFormula" hidden></pre>
+        </div>
+        <div class="walk-btns">
+          <button class="btn btn-primary" id="bPlay">播放讲解</button>
+          <button class="btn" id="bPrev">上一步</button>
+          <button class="btn" id="bNext">下一步</button>
+          <button class="btn" id="bReset">重置</button>
+        </div>
+      </section>
+
+      <section class="card faq">
+        <h2>两个常见疑问</h2>
+        <h3>成像平面怎么在光心前面？</h3>
+        <p>真实针孔相机的底片在小孔后面，像是倒立的。数学上在小孔前方同样距离 f 处放一个虚拟成像平面，三角形完全一样，但像是正立的。<button class="link" id="faqFilm">在图上显示真实底片</button></p>
+        <h3>公式里能读出什么？</h3>
+        <p>Z 在分母：越远的点，像离光轴越近（近大远小）。X 在分子：物体向右偏，像也向右偏。f 是倍率：换长焦镜头，像整体放大。上面三个「试一试」按钮分别验证这三句话。</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const fmt=(v,d=2)=>v.toFixed(d);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 几何常量：ox/oy 光心在 SVG 里的位置，m = 每米多少像素，k = 每毫米焦距画多少像素（示意放大）
+const G={ox:156,oy:338,m:260,k:36,s:0.005,cx:320,cy:240,W:640,H:480,filmX:62};
+const DEF={X:0.6,Z:2,f:4};
+const S={...DEF};
+let step=0, timer=null, raf=null, dragged=false;
+
+const svg=$('stage');
+const layers=[...svg.querySelectorAll('.layer')];
+const TRIS=['g-triBig','g-triSmall'];
+
+function set(id,a){const e=$(id);for(const k in a)e.setAttribute(k,a[k]);}
+
+// ---------- 渲染 ----------
+function render(){
+  const {X,Z,f}=S,{ox,oy,m,k}=G;
+  const d=f*k, px=ox+Z*m, py=oy-X*m, hpx=d*X/Z, sx=ox+d, spy=oy-hpx;
+  const h=f*X/Z, fx=f/G.s, u=G.cx+fx*X/Z;
+
+  // P
+  set('P',{cx:px,cy:py}); set('pHit',{cx:px,cy:py}); set('haloP',{cx:px,cy:py});
+  set('pDrop',{x1:px,y1:py,x2:px,y2:oy});
+  const flip=px>920;
+  const PL=$('PLbl'); PL.setAttribute('x',flip?px-14:px+14); PL.setAttribute('y',py+5); PL.setAttribute('text-anchor',flip?'end':'start');
+  const dh=$('dragHint'); dh.setAttribute('transform',`translate(${flip?px-54:px+26},${py-16})`);
+  const xLbl=$('xLbl'); xLbl.setAttribute('x',px-12); xLbl.setAttribute('y',(oy+py)/2+4);
+  xLbl.textContent=`X = ${fmt(X)} m`; xLbl.style.display=X*m<18?'none':'';
+
+  // 光线
+  const r={x1:px,y1:py,x2:ox,y2:oy}; set('ray',r); set('rayGlow',r);
+  const rl=$('rayLbl'); rl.setAttribute('x',ox+(px-ox)*.55); rl.setAttribute('y',oy+(py-oy)*.55-12); rl.style.display=X*m<24?'none':'';
+
+  // 像点 p 与 h：标签放在成像平面右侧、光线下方，避免和光线重叠
+  set('spot',{cx:sx,cy:spy}); set('spotGlow',{cx:sx,cy:spy});
+  set('pLbl',{x:sx-14,y:spy-12});
+  $('hBracket').setAttribute('d',`M${sx+10} ${oy}H${sx+16}V${spy}H${sx+10}`);
+  const hl=$('hLbl'); hl.setAttribute('x',sx+22); hl.setAttribute('y',(oy+spy)/2+4);
+  hl.textContent=`h = ${fmt(h)} mm`; hl.style.display=hpx<16?'none':'';
+
+  // 成像平面与主点
+  $('screenGlow').setAttribute('x',sx-9); $('screenBar').setAttribute('x',sx-3); $('screenLbl').setAttribute('x',sx);
+  set('pp',{cx:sx}); set('haloPP',{cx:sx}); $('ppLbl').setAttribute('x',sx+10);
+
+  // 坐标轴与标尺
+  set('axX',{x1:ox,y1:oy,x2:ox,y2:56}); set('axZ',{x1:ox,y1:oy,x2:960,y2:oy});
+  set('fLine',{x1:ox,x2:sx}); set('fT2',{x1:sx,x2:sx});
+  const fl=$('fLbl'); fl.setAttribute('x',(ox+sx)/2); fl.textContent=`f = ${fmt(f,1)} mm`;
+  set('zLine',{x1:ox,x2:px}); set('zT2',{x1:px,x2:px});
+  const zl=$('zLbl'); zl.setAttribute('x',(ox+px)/2); zl.textContent=`Z = ${fmt(Z)} m`;
+
+  // 相似三角形
+  $('triSmall').setAttribute('points',`${ox},${oy} ${sx},${oy} ${sx},${spy}`);
+  $('triBig').setAttribute('points',`${ox},${oy} ${px},${oy} ${px},${py}`);
+
+  // 真实底片上的倒像（距离按 88 px 缩短画出，保持共线）
+  const hp=hpx*(ox-G.filmX)/d;
+  const rb={x1:ox,y1:oy,x2:G.filmX,y2:oy+hp}; set('rayBack',rb); set('rayBackCore',rb);
+  set('spotNeg',{cx:G.filmX,cy:oy+hp});
+  const nl=$('negLbl'); nl.setAttribute('x',72); nl.setAttribute('y',oy+hp+4); nl.style.display=hp<8?'none':'';
+
+  // 读数
+  hudX.textContent=fmt(X); hudZ.textContent=fmt(Z); hudF.textContent=fmt(f,1);
+  hudR.textContent=fmt(X/Z,3); hudH.textContent=fmt(h); hudFx.textContent=fmt(fx,0); hudU.textContent=fmt(u,0);
+  oX.textContent=`${fmt(X)} m`; oZ.textContent=`${fmt(Z)} m`; oF.textContent=`${fmt(f,1)} mm`;
+
+  // 像素帧小图
+  const sc=.36, x0=18, y0=18, ppx=x0+G.cx*sc, ppy=y0+G.cy*sc;
+  const uc=clamp(u,0,G.W), ux=x0+uc*sc, out=u<0||u>G.W;
+  set('pixPP',{cx:ppx}); set('pixGlow',{cx:ux}); set('pixPt',{cx:ux,cy:ppy}); set('pixSeg',{x1:ppx,x2:ux});
+  const seg=$('pixSegLbl'); seg.setAttribute('x',(ppx+ux)/2); seg.textContent=`u − cx = ${fmt(u-G.cx,0)} px`; seg.style.display=Math.abs(ux-ppx)<70?'none':'';
+  const pl=$('pixPtLbl'), right=ux<200;
+  pl.setAttribute('x',right?ux+10:ux-10); pl.setAttribute('text-anchor',right?'start':'end');
+  pl.textContent=out?`u = ${fmt(u,0)}（超出画面）`:`u = ${fmt(u,0)}`;
+  const ppl=$('pixPPLbl'); ppl.setAttribute('x',ppx-10); ppl.textContent=`主点 (${G.cx}, ${G.cy})`;
+  $('pixFx').textContent=fmt(fx,0);
+
+  if(!$('stepFormula').hidden) $('stepFormula').innerHTML=STEPS[step].f();
+}
+
+// ---------- 讲解 ----------
+const STEPS={
+  0:{t:'先看整体',s:'这张图是相机帧 X–Z 平面的侧视图：横轴是光轴 Z，竖轴是 X。按「播放讲解」把它拆成 7 步；也可以直接拖动 P、拉动滑块，看像点 p 怎么跟着动。',f:null},
+  1:{t:'光心 O',s:'相机帧的原点，“小孔”就在这里：所有进入相机的光线都要经过这一点。',f:null},
+  2:{t:'光轴',s:'从 O 穿过镜头指向景物的方向，记作 +Z。离相机越远，Z 越大；能被拍到的点一定在镜头前方，所以 Z > 0。',f:null},
+  3:{t:'成像平面',s:'竖在光心正前方、距离为 f 的“屏幕”，与光轴垂直。光轴穿过它的那一点就是主点——成像平面上的零点，也是 h = 0 的地方。',f:()=>`f = ${fmt(S.f,1)} mm（焦距：光心到成像平面的距离）`},
+  4:{t:'3D 点 P',s:'从 O 沿光轴向前走 Z，再沿 X 轴向右走 X，就到 P。它的相机帧坐标记作 (X, Z)。',f:()=>`P = (X, Z) = (${fmt(S.X)} m, ${fmt(S.Z)} m)`},
+  5:{t:'光线',s:'P 发出的光只有一条能穿过小孔 O。光沿直线传播，所以 O、p、P 三点共线：p 就是 P 的像，它离光轴的高度记作 h。',f:()=>`O、p、P 三点共线    h = ${fmt(S.f*S.X/S.Z)} mm`},
+  6:{t:'相似三角形',s:'小三角形 O–主点–p（底 f、高 h）和大三角形 O–垂足–P（底 Z、高 X）在 O 处共角、各有一个直角，所以相似，对应边成比例。',
+     f:()=>{const h=S.f*S.X/S.Z,r=S.X/S.Z;return `<span class="f-light">h / f</span> = <span class="f-glass">X / Z</span>\n<span class="f-light">${fmt(h)} / ${fmt(S.f,1)}</span> = <span class="f-glass">${fmt(S.X)} / ${fmt(S.Z)}</span> = ${fmt(r,3)}  <span class="f-dim">✓ 相等</span>\n\n→  h = <span class="f-light">f</span> · <span class="f-glass">X / Z</span>`;}},
+  7:{t:'换成像素',s:'h 是毫米，除以像元尺寸 s 变成像素，f / s 就是 fx；再加上主点在像素帧里的位置 cx，就得到像素坐标 u。',
+     f:()=>{const fx=S.f/G.s,r=S.X/S.Z,u=G.cx+fx*r;return `fx = f / s          = ${fmt(S.f,1)} mm / ${G.s} mm = ${fmt(fx,0)} px\nu  = cx + fx · X/Z  = ${G.cx} + ${fmt(fx,0)} × ${fmt(r,3)} = ${fmt(u,0)} px`;}},
+  8:{t:'讲解结束',s:'拖动 P 或拉动滑块，观察 p 怎么移动。把 X 拉到 0，p 会正好落在主点上；把 Z 拉大，p 向主点靠近（近大远小）；把 f 拉大，p 离主点更远（放大）。',f:null},
+};
+
+function applyLayers(){
+  const idle=step===0;
+  layers.forEach(g=>{
+    const n=+g.dataset.step;
+    let on=idle||n<=step;
+    if(TRIS.includes(g.id)) on=cTri.checked||step===6;
+    g.classList.toggle('on',on);
+    g.classList.toggle('now',!idle&&n===step);
+  });
+  svg.classList.toggle('walking',!idle);
+  gFilm.classList.toggle('show',cFilm.checked);
+}
+
+function updateStepsUI(){
+  const i=step;
+  stepCount.textContent=i===0?'完整图':i===8?'讲解结束':`第 ${i} / 7 步`;
+  [...steps.querySelectorAll('.step')].forEach(b=>{const n=+b.dataset.i;b.classList.toggle('done',n<i);b.classList.toggle('now',n===i);b.setAttribute('aria-current',n===i?'step':'false');});
+  const st=STEPS[i];
+  stepTitle.textContent=st.t; stepText.textContent=st.s;
+  stepFormula.hidden=!st.f; if(st.f) stepFormula.innerHTML=st.f();
+  stepBody.classList.remove('in'); void stepBody.offsetWidth; stepBody.classList.add('in');
+}
+
+function setStep(i){
+  step=clamp(i,0,8);
+  if(step>=1) dismissHint();
+  applyLayers(); updateStepsUI();
+  if(step===5) drawRay();
+}
+
+// 光线“射出”动画：从 P 向 O 逐渐画出来；1.3 s 后无条件清掉虚线样式，保证光线一定完整
+function drawRay(){
+  if(reduce) return;
+  const L=Math.hypot(+ray.getAttribute('x1')-G.ox,+ray.getAttribute('y1')-G.oy)+2;
+  const clear=()=>{[ray,rayGlow].forEach(l=>{l.style.transition='';l.style.strokeDasharray='';l.style.strokeDashoffset='';});};
+  [ray,rayGlow].forEach(l=>{l.style.transition='none';l.style.strokeDasharray=L;l.style.strokeDashoffset=L;});
+  const t=setTimeout(clear,1300);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{[ray,rayGlow].forEach(l=>{l.style.transition='stroke-dashoffset .9s ease-out';l.style.strokeDashoffset=0;});}));
+  ray.addEventListener('transitionend',()=>{clearTimeout(t);clear();},{once:true});
+}
+
+// ---------- 自动播放 ----------
+function stop(){clearInterval(timer);timer=null;bPlay.textContent='播放讲解';}
+function play(){
+  if(timer){stop();return;}
+  if(step>=7) setStep(0);
+  if(step===0) setStep(1);
+  bPlay.textContent='暂停';
+  timer=setInterval(()=>{if(step>=7){stop();return;}setStep(step+1);},4200);
+}
+
+// ---------- 参数动画 ----------
+let done=null;
+function animateTo(t,ms=700){
+  cancelAnimationFrame(raf); clearTimeout(done);
+  if(reduce) ms=0;
+  const from={...S}, st=performance.now(), ease=x=>1-Math.pow(1-x,3);
+  const finish=()=>{cancelAnimationFrame(raf);for(const k in t)S[k]=t[k];render();syncSliders();};
+  // 进度钳到 [0,1]：rAF 首帧的时间戳可能早于 st，否则第一帧会往反方向跳
+  const tick=n=>{const p=ms?clamp((n-st)/ms,0,1):1,e=ease(p);for(const k in t)S[k]=from[k]+(t[k]-from[k])*e;render();syncSliders();if(p<1)raf=requestAnimationFrame(tick);};
+  raf=requestAnimationFrame(tick);
+  // 标签页在后台时 rAF 会被节流，到点后直接落到终值
+  if(ms) done=setTimeout(finish,ms+80);
+}
+
+function syncSliders(){sX.value=S.X;sZ.value=S.Z;sF.value=S.f;}
+
+// ---------- 事件 ----------
+const cTri=$('cTri'), cFilm=$('cFilm'), gFilm=$('g-film');
+const steps=$('steps'), stepCount=$('stepCount'), stepTitle=$('stepTitle'), stepText=$('stepText'), stepFormula=$('stepFormula'), stepBody=$('stepBody');
+const bPlay=$('bPlay'), bPrev=$('bPrev'), bNext=$('bNext'), bReset=$('bReset');
+const sX=$('sX'), sZ=$('sZ'), sF=$('sF'), oX=$('oX'), oZ=$('oZ'), oF=$('oF');
+const hudX=$('hudX'), hudZ=$('hudZ'), hudF=$('hudF'), hudR=$('hudR'), hudH=$('hudH'), hudFx=$('hudFx'), hudU=$('hudU');
+const ray=$('ray'), rayGlow=$('rayGlow');
+
+sX.addEventListener('input',()=>{S.X=+sX.value;render();});
+sZ.addEventListener('input',()=>{S.Z=+sZ.value;render();});
+sF.addEventListener('input',()=>{S.f=+sF.value;render();});
+cTri.addEventListener('change',applyLayers);
+cFilm.addEventListener('change',applyLayers);
+$('faqFilm').addEventListener('click',()=>{cFilm.checked=!cFilm.checked;applyLayers();if(cFilm.checked)svg.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});});
+
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{
+  const p=b.dataset.preset;
+  if(p==='far') animateTo({Z:3});
+  else if(p==='tele') animateTo({f:8});
+  else if(p==='center') animateTo({X:0});
+  else animateTo({...DEF});
+}));
+
+steps.addEventListener('click',e=>{const b=e.target.closest('.step');if(!b)return;stop();setStep(+b.dataset.i);});
+bPlay.addEventListener('click',play);
+bNext.addEventListener('click',()=>{stop();setStep(step+1);});
+bPrev.addEventListener('click',()=>{stop();setStep(step===8?7:step-1);});
+bReset.addEventListener('click',()=>{stop();cTri.checked=false;cFilm.checked=false;animateTo({...DEF});setStep(0);});
+
+// 拖动 P
+let dragging=false;
+const toSvg=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());};
+const pHit=$('pHit');
+pHit.style.touchAction='none';
+pHit.addEventListener('pointerdown',e=>{dragging=true;try{pHit.setPointerCapture(e.pointerId);}catch(_){/* 合成事件没有真实指针 id，忽略 */}svg.classList.add('grabbing');stop();dismissHint();e.preventDefault();});
+pHit.addEventListener('pointermove',e=>{if(!dragging)return;const p=toSvg(e);S.Z=clamp((p.x-G.ox)/G.m,1.2,3);S.X=clamp((G.oy-p.y)/G.m,0,1.2);syncSliders();render();});
+const endDrag=()=>{dragging=false;svg.classList.remove('grabbing');};
+pHit.addEventListener('pointerup',endDrag); pHit.addEventListener('pointercancel',endDrag);
+function dismissHint(){dragged=true;$('dragHint').classList.remove('show');}
+
+// ---------- 启动 ----------
+render(); syncSliders(); setStep(0);
+layers.forEach(g=>g.classList.remove('on'));
+setTimeout(()=>{applyLayers();$('dragHint').classList.toggle('show',!reduce);setTimeout(drawRay,450);},120);
+})();
+</script>
+</body>
+</html>
