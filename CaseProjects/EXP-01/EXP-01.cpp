@@ -7,9 +7,9 @@ using namespace cv;
 
 int main()
 {
-	Mat imageJPG = imread("E:/Learning/opencv-learning/picture/EXP-01/EXP-01.jpg");
-	Mat imagePNG = imread("E:/Learning/opencv-learning/picture/EXP-01/EXP-01.png");
-	Mat imageBMP = imread("E:/Learning/opencv-learning/picture/EXP-01/EXP-01.bmp");
+	Mat imageJPG = imread("../../picture/EXP-01/EXP-01.jpg");
+	Mat imagePNG = imread("../../picture/EXP-01/EXP-01.png");
+	Mat imageBMP = imread("../../picture/EXP-01/EXP-01.bmp");
 	
 	cout << "imageJPG: rows are " << imageJPG.rows << ", "
 		<< "cols are " << imageJPG.cols << ", "

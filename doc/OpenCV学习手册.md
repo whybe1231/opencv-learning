@@ -633,7 +633,7 @@ for (int y = 0; y < grad.rows; ++y)
 
 1. 准备 3 张图：一张 JPG 照片、一张 PNG（带透明通道更好）、一张 BMP；没有就用画图/截图另存。
 2. 编译并运行验证程序，打印每张图的 `rows / cols / channels / type / total / elemSize / step / isContinuous`。
-3. 把同一张 JPG 分别以质量 10、95 另存，再把同一张图存成 PNG；用文件资源管理器看文件大小，记录到表格。
+3. 把同一张 JPG 分别以质量 10、95 另存，再把同一张图存成 PNG；用文件资源管理器看文件大小，记录到表格。(答：原图jpg：1992KB；jpg10：40KB；jpg95：320KB；JpgtoPng：2073KB)
 4. 把质量 10 的 JPG 再读进来，和原图并排显示（或放大局部），观察块状伪影。
 
 **代码提示**
@@ -3863,7 +3863,7 @@ double score = (double)good / std::min(kp1.size(), kp2.size());
 - OpenCV 4.x、CMake ≥3.20、Visual Studio 2022
 
 ## 编译
-```bat
+​```bat
 cmake -S . -B build -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Release
 ```
@@ -4108,7 +4108,7 @@ build\Release\app.exe --input data\demo.mp4 --threshold 0.5
 
 把 2D 点 `(x,y)` 写成 `(x,y,1)`，3D 点 `(X,Y,Z)` 写成 `(X,Y,Z,1)`，就可以用矩阵统一表示平移/旋转/透视：
 
-```text
+​```text
 [x']       [x]
 [y'] = H · [y]
 [1 ]       [1]

@@ -3,13 +3,15 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.36121.58
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpencvWorld", "OpencvWorld\OpencvWorld.vcxproj", "{75909215-6991-4CEA-A861-09F1F4616087}"
-EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ConvolutionKernel", "ConvolutionKernel\ConvolutionKernel.vcxproj", "{089A104F-24A7-4173-8EE7-E217EFFD9035}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "EXP_List", "EXP_List", "{02EA681E-C7D8-13C7-8484-4AC65E1B71E8}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EXP-01", "EXP-01\EXP-01.vcxproj", "{4C696745-8CBE-438D-BE9B-7E70933E4711}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpencvWorld", "OpencvWorld\OpencvWorld.vcxproj", "{75909215-6991-4CEA-A861-09F1F4616087}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EXP-02", "EXP-02\EXP-02.vcxproj", "{CB899903-A8B9-44F6-8CD3-25308E37A736}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -19,14 +21,6 @@ Global
 		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x64.ActiveCfg = Debug|x64
-		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x64.Build.0 = Debug|x64
-		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x86.ActiveCfg = Debug|Win32
-		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x86.Build.0 = Debug|Win32
-		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x64.ActiveCfg = Release|x64
-		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x64.Build.0 = Release|x64
-		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x86.ActiveCfg = Release|Win32
-		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x86.Build.0 = Release|Win32
 		{089A104F-24A7-4173-8EE7-E217EFFD9035}.Debug|x64.ActiveCfg = Debug|x64
 		{089A104F-24A7-4173-8EE7-E217EFFD9035}.Debug|x64.Build.0 = Debug|x64
 		{089A104F-24A7-4173-8EE7-E217EFFD9035}.Debug|x86.ActiveCfg = Debug|Win32
@@ -43,12 +37,29 @@ Global
 		{4C696745-8CBE-438D-BE9B-7E70933E4711}.Release|x64.Build.0 = Release|x64
 		{4C696745-8CBE-438D-BE9B-7E70933E4711}.Release|x86.ActiveCfg = Release|Win32
 		{4C696745-8CBE-438D-BE9B-7E70933E4711}.Release|x86.Build.0 = Release|Win32
+		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x64.ActiveCfg = Debug|x64
+		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x64.Build.0 = Debug|x64
+		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x86.ActiveCfg = Debug|Win32
+		{75909215-6991-4CEA-A861-09F1F4616087}.Debug|x86.Build.0 = Debug|Win32
+		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x64.ActiveCfg = Release|x64
+		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x64.Build.0 = Release|x64
+		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x86.ActiveCfg = Release|Win32
+		{75909215-6991-4CEA-A861-09F1F4616087}.Release|x86.Build.0 = Release|Win32
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Debug|x64.ActiveCfg = Debug|x64
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Debug|x64.Build.0 = Debug|x64
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Debug|x86.ActiveCfg = Debug|Win32
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Debug|x86.Build.0 = Debug|Win32
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Release|x64.ActiveCfg = Release|x64
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Release|x64.Build.0 = Release|x64
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Release|x86.ActiveCfg = Release|Win32
+		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{4C696745-8CBE-438D-BE9B-7E70933E4711} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{CB899903-A8B9-44F6-8CD3-25308E37A736} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {01102516-018A-47E0-AA80-E02F26B944DE}
