@@ -1012,7 +1012,7 @@ for (int i = 0; i < 10; ++i) {
     // 被测代码
 }
 tm.stop();
-double avg = tm.getTimeMilli() / 10;
+double avg = tm.getTimeMilli() / 10;   // 平均每帧多少毫秒
 std::cout << "avg " << avg << " ms, fps " << 1000.0 / avg << '\n';
 // 注意：TickMeter::getFPS() 统计的是 start/stop 次数，不是循环迭代次数；
 // 想按帧率用 1000/平均每帧毫秒更直观。

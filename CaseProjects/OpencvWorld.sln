@@ -13,6 +13,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "OpencvWorld", "OpencvWorld\
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EXP-02", "EXP-02\EXP-02.vcxproj", "{CB899903-A8B9-44F6-8CD3-25308E37A736}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EXP-03", "EXP-03\EXP-03.vcxproj", "{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -53,6 +55,14 @@ Global
 		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Release|x64.Build.0 = Release|x64
 		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Release|x86.ActiveCfg = Release|Win32
 		{CB899903-A8B9-44F6-8CD3-25308E37A736}.Release|x86.Build.0 = Release|Win32
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Debug|x64.ActiveCfg = Debug|x64
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Debug|x64.Build.0 = Debug|x64
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Debug|x86.ActiveCfg = Debug|Win32
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Debug|x86.Build.0 = Debug|Win32
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Release|x64.ActiveCfg = Release|x64
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Release|x64.Build.0 = Release|x64
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Release|x86.ActiveCfg = Release|Win32
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -60,6 +70,7 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{4C696745-8CBE-438D-BE9B-7E70933E4711} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 		{CB899903-A8B9-44F6-8CD3-25308E37A736} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{7DFAE48C-3A56-4E37-B71D-97AA77F62F62} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {01102516-018A-47E0-AA80-E02F26B944DE}
