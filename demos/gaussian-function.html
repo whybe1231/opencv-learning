@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高斯函数：一条钟形曲线，既是模糊的权重表，也是噪声的概率曲线</title>
+<style>
+:root{
+  --paper:#e9edf1;--card:#fff;--ink:#14202b;--ink-2:#52626f;--line:#d3dae0;
+  --chamber:#0c1424;--grid:#19243d;
+  --light:#ffb340;--light-2:#ffe2a8;--glass:#6fd6c3;--accent:#ff6b6b;--steel:#8ea2be;--steel-2:#5c6f8a;
+  --font-display:"DengXian","等线","Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-body:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --font-mono:"Cascadia Mono","Consolas","JetBrains Mono","SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;color:var(--ink);font:15px/1.7 var(--font-body);-webkit-font-smoothing:antialiased}
+.page{max-width:1440px;margin:0 auto;padding:44px 28px 72px}
+.eyebrow{font:600 12px/1 var(--font-mono);letter-spacing:.14em;color:var(--ink-2)}
+h1{font:700 40px/1.2 var(--font-display);margin:14px 0 12px}
+.lead{max-width:780px;margin:0;color:var(--ink-2);font-size:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:28px;align-items:start;margin-top:30px}
+.side{position:sticky;top:24px;display:grid;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h2{font:700 17px/1.3 var(--font-display);margin:0 0 12px}
+.card h3{font:600 15px/1.4 var(--font-body);margin:0 0 4px}
+/* 网格子项允许比内容最小宽度更窄（否则 pre 代码块、长公式会把窄屏页面撑出横向滚动条） */
+.layout>*,.lower>*,.side>*,.controls>*,.hsteps>li{min-width:0}
+
+/* SVG 通用：所有 svg 撑满容器、按 viewBox 等比缩放；文字不可选中 */
+svg{display:block;width:100%;height:auto}
+svg text{user-select:none;-webkit-user-select:none}
+
+/* 深色面板（舞台与各模块的图都放在里面） */
+.stage{background:var(--chamber);border-radius:14px;overflow:hidden;box-shadow:0 24px 48px -28px rgba(12,20,36,.6)}
+.panel{background:var(--chamber);border-radius:12px;overflow:hidden;box-shadow:0 16px 34px -24px rgba(12,20,36,.7)}
+.hud{display:flex;flex-wrap:wrap;gap:6px 24px;padding:13px 20px;border-bottom:1px solid var(--grid);font:13px/1.6 var(--font-mono);color:var(--steel)}
+.hud b{font-weight:600;color:var(--light);font-variant-numeric:tabular-nums}
+.caption{margin:10px 4px 0;color:var(--ink-2);font-size:13px}
+
+/* 深色面板里的文字与线 */
+.lbl{font-size:14px;fill:#c9d5e3}
+.lbl-light{fill:var(--light-2)}.lbl-glass{fill:#9fe8d9}.lbl-acc{fill:#ff8f8f}.lbl-dim{fill:var(--steel)}
+.lbl-mono{font-family:var(--font-mono);fill:#c9d5e3}
+.lbl-s{font-size:12px}
+.title{font:600 15px var(--font-display);fill:#e6edf5}
+.axis{stroke:var(--steel);stroke-width:1.5;fill:none}
+.guide{fill:none;stroke:var(--steel-2);stroke-width:1.2;stroke-dasharray:3 6}
+
+/* 控件 */
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:16px}
+.controls.one{grid-template-columns:repeat(1,minmax(0,1fr))}
+.slider{display:grid;gap:2px}
+.slider-name{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-2)}
+.slider-name em{font-style:normal;color:var(--ink-2)}
+.slider-name output{font:600 14px var(--font-mono);color:var(--ink)}
+.slider input{width:100%;accent-color:var(--light);margin:8px 0 0}
+.switches{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:16px;font-size:14px;color:var(--ink-2)}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.switch input{accent-color:var(--light);width:16px;height:16px;margin:0}
+.presets{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.chip{font:13px var(--font-body);padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip:hover,.chip.on{border-color:var(--steel);background:var(--paper)}
+.chip:focus-visible,.btn:focus-visible,.step:focus-visible,.hstep:focus-visible{outline:3px solid rgba(255,179,64,.55);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px;font-size:14px;color:var(--ink-2)}
+.bar .presets{margin-left:0}
+
+/* 横向步骤条（模块里的"第几步"） */
+.hsteps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.hsteps li{display:contents}
+.hstep{font:600 13px var(--font-body);padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer}
+.hstep:hover{border-color:var(--steel)}
+.hstep.done{color:var(--ink);border-color:var(--steel);background:var(--paper)}
+.hstep.on{background:var(--chamber);border-color:var(--chamber);color:var(--light)}
+
+/* 侧栏：讲解面板 */
+.walk-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.walk-head h2{margin:0}
+.walk-head span{font:12px var(--font-mono);color:var(--ink-2)}
+.steps{list-style:none;margin:0;padding:0;position:relative}
+.steps::before{content:"";position:absolute;left:9px;top:16px;bottom:16px;width:2px;background:var(--line)}
+.step{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:5px 8px;border:0;border-radius:8px;background:none;font:14px var(--font-body);color:var(--ink-2);text-align:left;cursor:pointer}
+.step:hover{background:var(--paper)}
+.step .dot{position:relative;z-index:1;flex:none;width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:#fff}
+.step.done .dot{background:var(--steel);border-color:var(--steel)}
+.step.now{color:var(--ink);font-weight:600;background:var(--paper)}
+.step.now .dot{background:var(--light);border-color:var(--light);box-shadow:0 0 0 4px rgba(255,179,64,.22)}
+.step-body{margin-top:14px;padding:16px 18px;border-radius:10px;background:var(--paper);min-height:210px}
+.step-body.in{animation:fadeUp .35s ease-out}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.step-body h3{margin:0 0 6px;font:700 17px/1.3 var(--font-display)}
+.step-body p{margin:0;color:var(--ink-2)}
+.formula{margin:12px 0 0;padding:12px 14px;border-radius:8px;background:var(--chamber);color:var(--light-2);font:13px/1.75 var(--font-mono);white-space:pre-wrap}
+.formula[hidden]{display:none}
+.f-light{color:var(--light)}.f-glass{color:var(--glass)}.f-acc{color:var(--accent)}.f-dim{color:var(--steel)}
+.walk-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{font:600 14px var(--font-body);padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--steel)}
+.btn-primary{background:var(--light);border-color:var(--light);color:#1b1407}
+.btn-primary:hover{background:#ffc266;border-color:#ffc266}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* 侧栏：疑问 */
+.faq h3{font:600 15px/1.4 var(--font-body);margin:0 0 4px}
+.faq p{margin:0 0 14px;color:var(--ink-2)}
+.faq p:last-child{margin-bottom:0}
+
+/* 下方卡片网格 */
+.lower{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.span2{grid-column:1/-1}
+.mod p{margin:0 0 10px;color:var(--ink-2);font-size:14px}
+.mod p:last-child{margin-bottom:0}
+.mod .caption{margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--ink-2);font-size:13px}
+td:first-child{font-weight:600;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.k{font-family:var(--font-mono);font-size:13px;font-weight:600}
+code{font:600 13px var(--font-mono);background:var(--paper);padding:1px 6px;border-radius:4px}
+.api{margin:0;padding:14px 16px;border-radius:10px;background:var(--chamber);color:#dbe6f2;font:13px/1.9 var(--font-mono);white-space:pre;overflow-x:auto}
+.api .c{color:var(--steel)}.api .a{color:var(--light-2)}.api .g{color:var(--glass)}
+
+/* 公式排版（HTML 版） */
+.math{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;font:500 19px/1.2 var(--font-mono);color:var(--ink)}
+.frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.2;font-size:.82em}
+.frac>span:first-child{padding:0 6px;border-bottom:1.5px solid currentColor}
+.ol{border-top:1.5px solid currentColor}
+
+@media (max-width:1040px){.layout{grid-template-columns:1fr}.side{position:static}}
+@media (max-width:640px){h1{font-size:30px}.controls{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.presets{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* 主舞台 */
+#stage .layer{opacity:0;transition:opacity .45s ease}
+#stage .layer.on{opacity:1}
+#stage .layer:not(.on){pointer-events:none}
+#stage.walking .layer.on:not(.now){opacity:.55}
+#stage .layer.now{filter:drop-shadow(0 0 7px rgba(255,179,64,.55))}
+#stage .area{fill:rgba(255,179,64,.14)}
+#stage.norm .area{fill:rgba(111,214,195,.2)}
+#stage .curve{fill:none;stroke:var(--light);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#stage .tick{stroke:var(--steel);stroke-width:1.2}
+#stage .ticklbl{font-size:12px;fill:var(--steel);font-family:var(--font-mono)}
+#stage .sigma-line{stroke:var(--glass);stroke-width:1.5;stroke-dasharray:4 5}
+#stage .sigma-waist{stroke:var(--glass);stroke-width:1.5;stroke-dasharray:8 5}
+#stage .sigma-dot{fill:#9fe8d9;stroke:#0c1424;stroke-width:2}
+#stage .tail{fill:rgba(255,107,107,.26)}
+#stage .bracket{fill:none;stroke:var(--accent);stroke-width:1.5}
+#stage .sample{fill:#0c1424;stroke:var(--steel);stroke-width:1.5}
+#stage .sample-in{fill:var(--light);stroke:var(--light-2);stroke-width:1.5}
+#stage .probe-line{stroke:#c9d5e3;stroke-width:1.4;stroke-dasharray:2 5}
+#stage .probe-dot{fill:#fff6dd;stroke:var(--light);stroke-width:2}
+#stage .probe-handle{fill:#fff;stroke:#0c1424;stroke-width:1}
+#stage .probe-ring{fill:none;stroke:var(--steel);stroke-width:1.5}
+#stage .probe-hit{cursor:grab;outline:none;touch-action:none}
+#stage .probe-hit:focus-visible{stroke:#fff;stroke-width:3}
+#stage.grabbing .probe-hit{cursor:grabbing}
+#stage .hint{opacity:0;transition:opacity .3s;pointer-events:none}
+#stage .hint.show{opacity:1}
+#stage .hint rect{fill:rgba(255,255,255,.08);stroke:var(--steel-2)}
+#stage .hint text{font-size:12px;fill:#c9d5e3}
+#stage .box{fill:rgba(255,255,255,.05);stroke:var(--steel-2);stroke-width:1.2}
+#stage .box-hot{stroke:var(--light)}
+#stage .arrow{stroke:var(--steel);stroke-width:1.5;fill:none;marker-end:url(#sArrow)}
+#stage .kcell{fill:var(--light);stroke:#0c1424;stroke-width:2}
+#stage .cell-num{font:600 14px var(--font-mono)}
+
+/* ===== m4 ===== */
+/* m4：σ 越大，模糊越强 */
+#m4 .m4-cell{stroke:#0c1424;stroke-width:1;shape-rendering:crispEdges}
+#m4 .m4-rowline{stroke:#fff;stroke-width:1;stroke-dasharray:4 3;opacity:.7}
+#m4 .m4-c0{stroke:var(--steel);stroke-width:1.6;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#m4 .m4-c1{stroke:var(--light);stroke-width:2.2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#m4 .m4-c2{stroke:var(--glass);stroke-width:2.2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#m4 .m4-c3{stroke:var(--accent);stroke-width:2.2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#m4 .m4-f0{fill:var(--steel)}
+#m4 .m4-f1{fill:var(--light)}
+#m4 .m4-f2{fill:var(--glass)}
+#m4 .m4-f3{fill:var(--accent)}
+#m4 .m4-dot{stroke:#0c1424;stroke-width:1.5}
+#m4 .m4-probe{stroke:#fff;stroke-width:3.2;fill:none;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+#m4 .m4-leg{stroke-width:3.5;stroke-linecap:round;fill:none}
+#m4 .m4-t-light{fill:var(--light)}
+#m4 .m4-t-glass{fill:var(--glass)}
+#m4 .m4-t-acc{fill:var(--accent)}
+
+/* ===== m7 ===== */
+/* m7：核该取多大——±3σ 以外不到 1.1%（选择器都限定在 #m7 内） */
+#m7 .m7-area{fill:rgba(255,179,64,.13)}
+#m7 .m7-tail{fill:rgba(255,107,107,.3)}
+#m7 .m7-curve{fill:none;stroke:var(--light);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+#m7 .m7-tick{stroke:var(--steel);stroke-width:1.2}
+#m7 .m7-bracket{fill:none;stroke:var(--accent);stroke-width:1.5}
+#m7 .m7-dot3{fill:var(--accent);stroke:#0c1424;stroke-width:1.2}
+#m7 .m7-cell{fill:var(--light);stroke:#0c1424;stroke-width:1.2}
+#m7 .m7-hl{fill:var(--light);fill-opacity:.16;stroke:var(--light);stroke-width:1.2}
+#m7 .m7-tabval{font-family:var(--font-mono);font-size:13px;fill:#c9d5e3;text-anchor:middle}
+#m7 .m7-tabval.on{fill:var(--light-2);font-weight:600}
+#m7 .m7-rule{stroke:var(--grid);stroke-width:1}
+
+/* ===== m1 ===== */
+/* m1：二维高斯是一座圆丘（三维线框 + 剖面） */
+#m1 .m1-base{fill:var(--steel);fill-opacity:.06;stroke:var(--steel-2);stroke-width:1}
+#m1 .m1-bgrid{stroke:var(--steel-2);stroke-opacity:.4;stroke-width:1;fill:none}
+#m1 .m1-face{fill:var(--light);stroke:none}
+#m1 .m1-wire{stroke:var(--light);stroke-width:1;stroke-linecap:round;fill:none}
+#m1 .m1-glow{stroke-width:8;stroke-linecap:round;stroke-opacity:.14;fill:none}
+#m1 .m1-cut{stroke-width:3;stroke-linecap:round;fill:none}
+#m1 .m1-x{stroke:var(--light)}
+#m1 .m1-y{stroke:var(--glass)}
+#m1 .m1-fade{transition:opacity .25s ease}
+#m1 .m1-drop{stroke:var(--light);stroke-width:1;stroke-dasharray:2 4;stroke-opacity:.8;fill:none}
+#m1 .m1-gdot{fill:var(--light);stroke:#0c1424;stroke-width:1}
+#m1 .m1-near{fill:var(--light);stroke:#0c1424;stroke-width:1.5}
+#m1 .m1-far{fill:var(--chamber);fill-opacity:.75;stroke:var(--light-2);stroke-width:2}
+#m1 .m1-peak{fill:var(--light-2);stroke:#0c1424;stroke-width:1.5}
+#m1 .m1-frame{fill:var(--steel);fill-opacity:.05;stroke:var(--steel-2);stroke-opacity:.6;stroke-width:1}
+#m1 .m1-sfill{fill:var(--light);fill-opacity:.07;stroke:none}
+#m1 .m1-curve{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+#m1 .m1-cx{stroke:var(--light)}
+#m1 .m1-cy{stroke:var(--glass);stroke-dasharray:7 5}
+#m1 .m1-guide{fill:none;stroke:var(--light);stroke-width:1.2;stroke-dasharray:3 5;stroke-opacity:.6}
+#m1 .m1-sdot{stroke:#0c1424;stroke-width:1.5}
+
+/* ===== m2 ===== */
+/* m2：可分离——先横后竖，k² → 2k */
+#m2 .m2-push{margin-left:auto}
+#m2 .m2-cell{stroke:#0c1424;stroke-width:2;shape-rendering:crispEdges}
+#m2 .m2-arr-h{stroke:var(--light);stroke-width:2}
+#m2 .m2-arr-v{stroke:var(--glass);stroke-width:2}
+#m2 .m2-win{fill:var(--light);fill-opacity:.18;stroke:var(--light);stroke-width:2;pointer-events:none}
+#m2 .m2-winv{fill:var(--glass);fill-opacity:.18;stroke:var(--glass);stroke-width:2;pointer-events:none}
+#m2 .m2-out{fill:none;stroke:#fff;stroke-width:1.5;pointer-events:none}
+#m2 .m2-kcell{shape-rendering:crispEdges}
+#m2 .m2-k2 rect{fill:var(--light);fill-opacity:.38}
+#m2 .m2-kh rect{fill:var(--light);fill-opacity:.95}
+#m2 .m2-kv rect{fill:var(--glass);fill-opacity:.95}
+#m2 .m2-wbar{fill:var(--light)}
+#m2 .m2-t-light{fill:var(--light)}
+#m2 .m2-t-glass{fill:var(--glass)}
+#m2 .m2-t-dim{fill:var(--steel-2)}
+#m2 .m2-big{font-size:16px;font-weight:600}
+
+/* ===== m3 ===== */
+/* m3 · 手算 σ=1 的 3×3 高斯核。所有选择器限定在 #m3 内，不改写任何公共类。 */
+
+/* 顶部一行：步骤条 + 上一步/下一步 */
+#m3 .hsteps{margin:0}
+#m3 .m3-count{margin-left:auto;font:12px var(--font-mono);color:var(--ink-2)}
+#m3 [hidden]{display:none}
+#m3 #m3-preset-bar{margin:10px 0 0}
+#m3 .m3-note{margin:8px 0 0;font-size:14px;color:var(--ink-2)}
+
+/* SVG：四步各占一层，按 .on 切换；.m3-fade 让分步出现的元素淡入 */
+#m3 .m3-layer{opacity:0;transition:opacity .3s ease}
+#m3 .m3-layer.on{opacity:1}
+#m3 .m3-fade{transition:opacity .25s ease}
+
+/* .lbl* 把 font-size / fill 写在类里，属性盖不住，所以字号与颜色用作用域类 */
+#m3 .s12{font-size:12px}
+#m3 .s13{font-size:13px}
+#m3 .s16{font-size:16px;font-weight:600}
+#m3 .s20{font-size:20px;font-weight:600}
+#m3 .s26{font-size:26px;font-weight:600}
+#m3 .t-amber{fill:var(--light)}
+#m3 .t-light{fill:var(--light-2)}
+#m3 .t-glass{fill:#9fe8d9}
+#m3 .t-dim{fill:var(--steel)}
+
+/* 面板里的图形元素 */
+#m3 .m3-box{fill:rgba(255,255,255,.035);stroke:var(--grid);stroke-width:1}
+#m3 .m3-cell{stroke:#0c1424;stroke-width:2}
+#m3 .m3-bar{stroke:#0c1424;stroke-width:2}
+#m3 .m3-axis{stroke:var(--steel);stroke-width:1.5;fill:none}
+#m3 .m3-tick{stroke:var(--steel);stroke-width:1.5}
+#m3 .m3-guide{fill:none;stroke:var(--steel-2);stroke-width:1.2;stroke-dasharray:3 5}
+#m3 .m3-bracket{fill:none;stroke:var(--steel);stroke-width:1.2}
+#m3 .m3-curve{fill:none;stroke:var(--light);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#m3 .m3-pt{fill:#fff6dd;stroke:var(--light);stroke-width:2.5}
+#m3 .m3-ring{fill:none;stroke-width:2.5}
+#m3 .m3-hl{fill:none;stroke:var(--light-2);stroke-width:3}
+#m3 .m3-sep{stroke:var(--grid);stroke-width:1}
+#m3 .m3-arrow{stroke:var(--steel);stroke-width:1.5;fill:none}
+
+/* ===== m5 ===== */
+/* m5 专属样式：所有选择器都以 #m5 开头，只作用于本卡片内部 */
+#m5 .f-acc{fill:var(--accent)}
+#m5 .f-light{fill:var(--light)}
+#m5 .f-dark{fill:var(--chamber)}
+#m5 .in-line{stroke:var(--steel);stroke-width:1.2;fill:none;stroke-linejoin:round}
+#m5 .in-dot{fill:var(--steel)}
+#m5 .out-box{stroke:var(--accent);stroke-width:4;fill:none;stroke-linejoin:round;stroke-linecap:round;opacity:.85}
+#m5 .out-gau{stroke:var(--light);stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round}
+#m5 .probe{stroke:#c9d5e3;stroke-width:1.2;stroke-dasharray:2 4}
+#m5 .band{fill:var(--light);fill-opacity:.08}
+#m5 .ring{fill:none;stroke:var(--accent);stroke-width:2}
+#m5 .dot-g{fill:var(--light)}
+#m5 .lg-in{stroke:var(--steel);stroke-width:1.2}
+#m5 .lg-box{stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+#m5 .lg-gau{stroke:var(--light);stroke-width:2;stroke-linecap:round}
+#m5 .hit{cursor:crosshair}
+#m5 .hl{fill:none;stroke:var(--light-2);stroke-width:1.5;pointer-events:none}
+
+/* ===== m6 ===== */
+/* m6 专属样式：所有选择器都以 #m6 开头，只作用于本卡片内部 */
+#m6 .m6-n{min-width:36px;text-align:center;padding-left:8px;padding-right:8px}
+#m6 .hist{fill:var(--steel);fill-opacity:.85}
+#m6 .curve{fill:none;stroke:var(--light);stroke-width:2.5;stroke-linejoin:round}
+#m6 .band1{fill:var(--light);fill-opacity:.16}
+#m6 .band2{fill:var(--light);fill-opacity:.09}
+#m6 .band3{fill:var(--light);fill-opacity:.045}
+#m6 .sig{stroke:var(--light);stroke-width:1;stroke-dasharray:3 4;opacity:.5}
+#m6 .mean{stroke:var(--light-2);stroke-width:1;stroke-dasharray:6 4;opacity:.6}
+#m6 .lg-box{fill:var(--steel);fill-opacity:.85}
+#m6 .lg-line{stroke:var(--light);stroke-width:2.5}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="eyebrow">OpenCV 学习手册 · 附录 D.4 · 高斯函数</div>
+    <h1>高斯函数：一条钟形曲线，既是模糊的权重表，也是噪声的概率曲线</h1>
+    <p class="lead">左边是那条「中间高、两边低」的钟形曲线：拉动 σ 看腰有多粗，拖动白色手柄看离中心多远的邻居还占多少权重；右边把曲线在 x = −1、0、+1 三点的值抄下来、归一化、两两相乘，就是 3×3 高斯核的九个数。下面七张图卡再把 σ 与模糊、核大小、二维圆丘、可分离、手算、均值核对比、噪声模型逐一展开。</p>
+  </header>
+
+  <div class="layout">
+    <main>
+<div class="stage">
+        <div class="hud">
+          <span>G(x) = 1/(σ√2π) · exp(−x²/2σ²)</span>
+          <span>σ <b id="hudSigma"></b></span>
+          <span>x <b id="hudX"></b></span>
+          <span>相对权重 <b id="hudW"></b></span>
+          <span>峰值 <b id="hudPeak"></b></span>
+          <span>面积 <b id="hudArea"></b></span>
+          <span>ksize ≈ 6σ+1 <b id="hudK"></b></span>
+        </div>
+        <svg id="stage" viewBox="0 0 1000 480" role="img" aria-label="左图：一条中间高、两边低的钟形曲线，青色虚线标出 x 等于正负 σ 处的高度 0.607，白色手柄处的竖线标出离中心 x 处的权重；右图：把曲线在 x 等于负 1、0、1 三点的值抄下来，除以它们的和得到一维核，再做外积得到 3×3 高斯核">
+          <defs>
+            <pattern id="sGrid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+            <marker id="sArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ea2be"/></marker>
+          </defs>
+          <rect width="1000" height="480" fill="#0c1424"/>
+          <rect width="1000" height="480" fill="url(#sGrid)"/>
+
+          <!-- ================= 左：钟形曲线 ================= -->
+          <text x="275" y="50" text-anchor="middle" class="title">① 钟形曲线：离中心越远，权重越小</text>
+          <text x="60" y="76" class="lbl lbl-dim lbl-s">横轴 x：离中心的距离（像素）</text>
+          <text id="yDesc" x="515" y="76" text-anchor="end" class="lbl lbl-dim lbl-s">纵轴：相对权重（峰值 = 1）</text>
+
+          <line x1="45" y1="400" x2="520" y2="400" class="axis" marker-end="url(#sArrow)"/>
+          <line x1="280" y1="414" x2="280" y2="84" class="axis" marker-end="url(#sArrow)"/>
+          <g id="g-ticks"></g>
+
+          <g id="g-curve">
+            <path id="area" class="area"/>
+            <path id="curve" class="curve"/>
+            <text id="peakLbl" class="lbl lbl-mono lbl-light" text-anchor="end"></text>
+            <text id="areaLbl" class="lbl lbl-mono lbl-light"></text>
+          </g>
+
+          <g id="g-sigma" class="layer" data-step="2">
+            <line id="sigLineL" class="sigma-line"/><line id="sigLineR" class="sigma-line"/>
+            <line id="sigWaist" class="sigma-waist"/>
+            <circle id="sigDotL" class="sigma-dot" r="5"/><circle id="sigDotR" class="sigma-dot" r="5"/>
+            <text id="sigLbl" class="lbl lbl-mono lbl-glass"></text>
+          </g>
+
+          <g id="g-win" class="layer" data-step="5">
+            <path id="tailL" class="tail"/><path id="tailR" class="tail"/>
+            <path id="bracket" class="bracket"/>
+            <text id="winLbl" class="lbl lbl-mono lbl-acc" text-anchor="middle"></text>
+            <text id="winLegend" x="515" y="96" text-anchor="end" class="lbl lbl-acc lbl-s"></text>
+          </g>
+
+          <g id="g-samples" class="layer" data-step="6"></g>
+
+          <g id="g-probe" class="layer" data-step="3">
+            <line id="probeLine" class="probe-line"/>
+            <circle id="probeDot" class="probe-dot" r="5.5"/>
+            <text id="probeLbl" class="lbl lbl-mono lbl-light"></text>
+            <circle id="probeRing" class="probe-ring" r="12"/>
+            <circle id="probeHandle" class="probe-handle" r="6"/>
+            <text id="probeX" class="lbl lbl-mono lbl-light" text-anchor="middle"></text>
+            <circle id="probeHit" class="probe-hit" r="28" fill="transparent" tabindex="0" role="slider" aria-label="探针位置 x：离中心的距离，左右方向键调整" aria-valuemin="0" aria-valuemax="5"/>
+            <g id="hint" class="hint"><rect width="64" height="24" rx="12"/><text x="32" y="17" text-anchor="middle">拖动我</text></g>
+          </g>
+
+          <!-- ================= 右：从曲线到 3×3 核 ================= -->
+          <text x="796" y="50" text-anchor="middle" class="title">② 从曲线到 3×3 核：采样 → 归一化 → 外积</text>
+
+          <g id="g-taps" class="layer" data-step="6">
+            <text x="636" y="80" class="lbl lbl-dim lbl-s">整数位置采样：抄下曲线上的三个点</text>
+            <line x1="796" y1="136" x2="796" y2="156" class="arrow"/>
+            <text id="tapArrow" x="810" y="152" class="lbl lbl-mono lbl-light"></text>
+            <text x="904" y="183" class="lbl lbl-mono lbl-light">gᵀ</text>
+          </g>
+
+          <g id="g-outer" class="layer" data-step="7">
+            <text x="662" y="184" text-anchor="middle" class="lbl lbl-dim" style="font-size:16px">×</text>
+            <text x="628" y="309" text-anchor="end" class="lbl lbl-mono lbl-light">g</text>
+          </g>
+
+          <g id="g-sum" class="layer" data-step="8">
+            <text id="sumLbl" x="796" y="428" text-anchor="middle" class="lbl lbl-mono lbl-light"></text>
+            <text x="796" y="450" text-anchor="middle" class="lbl lbl-dim lbl-s">核大小固定 3×3：σ 越小越接近「只剩中心」，σ 越大越接近均值核</text>
+          </g>
+        </svg>
+      </div>
+      <p class="caption">曲线按「权重表」画（峰值 = 1）；勾选「概率曲线」后乘上 1/(σ√2π)，面积变成 1。右边的 3×3 核由当前 σ 实时算出：整数位置采样 → 除以三点的和 → 两两相乘，与 <code>cv::getGaussianKernel</code> 的结果一致；自动核大小 ksize ≈ 6σ+1 见 HUD。</p>
+
+      <div class="controls">
+        <label class="slider"><span class="slider-name"><span>σ <em>· 腰有多粗（模糊半径）</em></span><output id="oSigma"></output></span><input id="sSigma" type="range" min="0.4" max="3" step="0.1" value="1"></label>
+        <label class="slider"><span class="slider-name"><span>x <em>· 离中心多远（也可直接拖白色手柄）</em></span><output id="oDist"></output></span><input id="sDist" type="range" min="0" max="5" step="0.1" value="2"></label>
+      </div>
+      <div class="switches">
+        <label class="switch"><input type="checkbox" id="cNorm">概率曲线（面积 = 1）</label>
+        <label class="switch"><input type="checkbox" id="cWin">显示 ±3σ 窗口</label>
+        <span class="presets" id="presets">试一试
+          <button class="chip" data-preset="doc">手册例子 σ = 1</button>
+          <button class="chip" data-preset="s2">σ = 2 · 距离 2 处 0.607</button>
+          <button class="chip" data-preset="small">σ = 0.5 · 只剩中心</button>
+          <button class="chip" data-preset="big">σ = 3 · 接近均值核</button>
+          <button class="chip" data-preset="reset">还原</button>
+        </span>
+      </div>
+
+      <div class="lower">
+<!-- 协调者写的两张静态卡：公式各部分、OpenCV API -->
+<section class="card mod" id="parts-card" aria-labelledby="parts-h">
+  <h2 id="parts-h">公式各部分在说什么</h2>
+  <p style="margin:0 0 12px"><span class="math">G(x) = <span class="frac"><span>1</span><span>σ√<span class="ol">2π</span></span></span> · exp( − <span class="frac"><span>x²</span><span>2σ²</span></span> )</span></p>
+  <table>
+    <thead><tr><th>部分</th><th>作用</th><th>直观理解</th></tr></thead>
+    <tbody>
+      <tr><td><span class="k" style="color:#b45309">exp(−x²/2σ²)</span></td><td>钟形衰减：x = 0 时最大（等于 1），离中心越远越小</td><td>「权重表」的形状</td></tr>
+      <tr><td><span class="k" style="color:#0f766e">σ</span></td><td>标准差，曲线的「腰有多粗」；在 x = ±σ 处高度降到峰值的 exp(−0.5) ≈ 0.607</td><td>就是「模糊半径」</td></tr>
+      <tr><td><span class="k">1/(σ√2π)</span></td><td>归一化常数：让曲线下方的总面积等于 1（总概率为 1）</td><td>滤波时不用它，改为让核内权重之和等于 1</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">对照上面的主舞台：琥珀色曲线是第一行；青色虚线标出第二行的 ±σ；「概率曲线」开关控制第三行。</p>
+</section>
+
+<section class="card mod" id="api-card" aria-labelledby="api-h">
+  <h2 id="api-h">在 OpenCV 里</h2>
+<pre class="api"><span class="c">// 高斯滤波：核 3×3，σ = 1（就是下面手算的那个核）</span>
+cv::GaussianBlur(src, dst, cv::Size(3, 3), 1);
+
+<span class="c">// ksize 传 0：按 σ 自动取 ksize ≈ 6σ+1（奇数）→ σ = 2 得 13×13</span>
+cv::GaussianBlur(src, dst, cv::Size(0, 0), 2);
+
+<span class="c">// sigma 传 0：按 ksize 反推 σ（7×7 → 1.4）</span>
+cv::GaussianBlur(src, dst, cv::Size(7, 7), 0);
+
+<span class="c">// 打印一维核核对：[0.274, 0.452, 0.274]</span>
+cv::Mat g = cv::getGaussianKernel(3, 1, CV_64F);
+
+<span class="c">// GaussianBlur 内部的做法：先横后竖，k² → 2k</span>
+cv::sepFilter2D(src, dst, CV_8U, gx, gy);
+
+<span class="c">// 用高斯噪声模拟传感器热噪声：均值 0，σ = 25</span>
+cv::randn(noise, 0, 25);</pre>
+  <p class="caption">三个习惯：核跟着 σ 走（6σ+1）；<code>ksize</code> 和 <code>sigma</code> 只填一个，另一个自动推算；想要「就是手算的那个核」，就显式写 <code>Size(3, 3)</code> 和 <code>1</code>。</p>
+</section>
+
+<!-- ===== m4 ===== -->
+<!-- m4：σ 越大，模糊越强 -->
+<section class="card mod span2" id="m4" aria-labelledby="m4-h">
+  <h2 id="m4-h">σ 越大，模糊越强：同一幅测试图分别用 σ = 1 / 2 / 3 模糊，全是真算出来的</h2>
+  <div class="bar">
+    <button class="btn btn-primary" id="m4-play" type="button">播放</button>
+    <span>剖面取哪一行</span>
+    <button class="chip on" id="m4-row-mid" type="button" aria-pressed="true">中间一行（只有边缘）</button>
+    <button class="chip" id="m4-row-line" type="button" aria-pressed="false">细线那一行</button>
+    <button class="chip" id="m4-row-dot" type="button" aria-pressed="false">亮点那一行</button>
+  </div>
+  <div class="panel">
+    <svg id="m4-svg" viewBox="0 0 940 446" role="img" aria-label="四幅 40×25 像素的小图：原图，以及 σ=1、2、3 的高斯模糊结果；下方是沿某一行的亮度剖面，四条线叠在一起，σ 越大过渡带越宽、细线和亮点越矮">
+      <defs>
+        <pattern id="m4-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+        <marker id="m4-arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ea2be"/></marker>
+      </defs>
+      <rect width="940" height="446" fill="#0c1424"/>
+      <rect width="940" height="446" fill="url(#m4-grid)"/>
+
+      <!-- 四联图：标题 -->
+      <text x="122" y="36" text-anchor="middle" class="title">原图</text>
+      <text id="m4-t1" x="354" y="36" text-anchor="middle" class="title m4-t-light"></text>
+      <text id="m4-t2" x="586" y="36" text-anchor="middle" class="title m4-t-glass"></text>
+      <text id="m4-t3" x="818" y="36" text-anchor="middle" class="title m4-t-acc"></text>
+
+      <!-- 四联图：像素（每格一个 rect）+ 当前取剖面的那一行 -->
+      <g id="m4-panels"></g>
+      <g id="m4-rowlines" aria-hidden="true"></g>
+
+      <!-- 四联图：说明 -->
+      <text id="m4-s0" x="122" y="200" text-anchor="middle" class="lbl lbl-s"></text>
+      <text id="m4-s1" x="354" y="200" text-anchor="middle" class="lbl lbl-s"></text>
+      <text id="m4-s2" x="586" y="200" text-anchor="middle" class="lbl lbl-s"></text>
+      <text id="m4-s3" x="818" y="200" text-anchor="middle" class="lbl lbl-s"></text>
+      <text id="m4-s0b" x="122" y="216" text-anchor="middle" class="lbl lbl-s lbl-dim"></text>
+      <text id="m4-s1b" x="354" y="216" text-anchor="middle" class="lbl lbl-s lbl-dim"></text>
+      <text id="m4-s2b" x="586" y="216" text-anchor="middle" class="lbl lbl-s lbl-dim"></text>
+      <text id="m4-s3b" x="818" y="216" text-anchor="middle" class="lbl lbl-s lbl-dim"></text>
+
+      <!-- 剖面图 -->
+      <text x="18" y="238" class="title">沿一行的剖面：横轴是列 x，纵轴是亮度</text>
+      <g id="m4-legend"></g>
+      <line x1="64" y1="396" x2="64" y2="256" class="axis" marker-end="url(#m4-arr)"/>
+      <line x1="58" y1="392" x2="928" y2="392" class="axis" marker-end="url(#m4-arr)"/>
+      <text x="922" y="410" text-anchor="end" class="lbl lbl-s lbl-dim">像素列 x</text>
+      <g id="m4-axes"></g>
+      <line id="m4-edge" class="guide"/>
+      <text id="m4-edge-t" class="lbl lbl-s lbl-dim" text-anchor="middle">阶跃边</text>
+      <g id="m4-band"></g>
+      <g id="m4-curves"></g>
+      <path id="m4-probe" class="m4-probe" display="none"/>
+
+      <!-- 读数 -->
+      <text id="m4-read" x="18" y="432" class="lbl lbl-mono"></text>
+    </svg>
+  </div>
+  <p class="caption">四幅图都是对同一幅自制测试图真算出来的（ksize 按 6σ+1 取奇数）。σ 大 → 指数项衰减得慢 → 更远的像素仍占可观的权重 → 平均的范围更大 → 细节被抹掉更多：阶跃边变成越来越宽的斜坡，1 像素高的细线越来越淡，随机噪声则被抹平。点「播放」看 σ 从小到大时剖面怎样一步步变平缓；换一行剖面，看细线、亮点在图里的高度怎样被摊薄。</p>
+</section>
+
+<!-- ===== m7 ===== -->
+<!-- m7：核该取多大——±3σ 以外不到 1.1%（半宽卡，viewBox 440×484） -->
+<section class="card mod" id="m7" aria-labelledby="m7-h">
+  <h2 id="m7-h">核该取多大：<br>3σ 以外的权重不到 1.1%，可以不要</h2>
+  <div class="bar">
+    <span>σ =</span>
+    <button type="button" class="chip m7-s" data-s="0.8" aria-pressed="false">0.8</button>
+    <button type="button" class="chip m7-s on" data-s="1" aria-pressed="true">1</button>
+    <button type="button" class="chip m7-s" data-s="1.5" aria-pressed="false">1.5</button>
+    <button type="button" class="chip m7-s" data-s="2" aria-pressed="false">2</button>
+    <button type="button" class="chip m7-s" data-s="3" aria-pressed="false">3</button>
+  </div>
+  <div class="panel">
+    <svg id="m7-svg" viewBox="0 0 440 484" role="img" aria-label="峰值归一化的钟形曲线，横轴从 −6 到 6：x 超过正负 3σ 的两段尾巴用红色标出，那里权重不到 1.1%；横轴下方用红色方括号标出 ±3σ 的窗口。下方是 7×7 与 13×13 两张核热图，以及 ksize 3 到 13 反推 σ 的小表">
+      <defs>
+        <pattern id="m7-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+        <marker id="m7-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ea2be"/></marker>
+      </defs>
+      <rect width="440" height="484" fill="#0c1424"/>
+      <rect width="440" height="484" fill="url(#m7-grid)"/>
+
+      <!-- ① 曲线：峰值 = 1，横轴 x ∈ [−6, 6] -->
+      <text x="14" y="22" class="title">① 钟形曲线：|x| 超过 3σ 的尾巴只剩 1.1% 的权重</text>
+      <text x="38" y="43" class="lbl lbl-s lbl-acc">红色：|x| &gt; 3σ 的尾巴只剩 1.1%（exp(−4.5) ≈ 0.0111）</text>
+      <line x1="38" y1="62" x2="422" y2="62" class="guide"/>
+      <line x1="38" y1="116" x2="422" y2="116" class="guide"/>
+      <line x1="28" y1="170" x2="436" y2="170" class="axis" marker-end="url(#m7-arrow)"/>
+      <line x1="38" y1="174" x2="38" y2="54" class="axis" marker-end="url(#m7-arrow)"/>
+      <text x="33" y="66" text-anchor="end" class="lbl lbl-s lbl-mono lbl-dim">1</text>
+      <text x="33" y="120" text-anchor="end" class="lbl lbl-s lbl-mono lbl-dim">0.5</text>
+      <text x="33" y="174" text-anchor="end" class="lbl lbl-s lbl-mono lbl-dim">0</text>
+      <g id="m7-plot"></g>
+
+      <!-- ② 两张核热图 -->
+      <text x="14" y="240" class="lbl lbl-s lbl-dim">② 盖住 ±3σ 需要多大的核：琥珀越亮 = 权重越大</text>
+      <g id="m7-h7"></g>
+      <g id="m7-h13"></g>
+      <text x="87" y="396" text-anchor="middle" class="lbl lbl-s lbl-light">7×7 核 · σ = 1</text>
+      <text x="225" y="396" text-anchor="middle" class="lbl lbl-s lbl-glass">13×13 核 · σ = 2</text>
+      <text x="300" y="268" class="lbl lbl-s lbl-dim">13×13 的外圈，</text>
+      <text x="300" y="286" class="lbl lbl-s lbl-dim">都在 3σ 之外，</text>
+      <text x="300" y="304" class="lbl lbl-s lbl-dim">几乎透明——</text>
+      <text x="300" y="322" class="lbl lbl-s lbl-dim">那些格子可以不要</text>
+
+      <!-- ③ ksize ↔ σ 小表 -->
+      <line x1="24" y1="410" x2="416" y2="410" class="m7-rule"/>
+      <g id="m7-tab"></g>
+      <text x="24" y="430" class="lbl lbl-s lbl-mono lbl-dim">ksize</text>
+      <text x="24" y="452" class="lbl lbl-s lbl-dim">反推 σ</text>
+      <text x="24" y="472" class="lbl lbl-s lbl-dim">sigma 传 0 时：σ ≈ 0.3·((k − 1)·0.5 − 1) + 0.8</text>
+    </svg>
+  </div>
+  <p class="caption">离中心超过 3σ 时权重不到峰值的 exp(−4.5) ≈ 1.1%，可以忽略。所以 <code>GaussianBlur</code> 在 <code>ksize</code> 传 0 时自动取 <code>ksize ≈ 6σ + 1</code>（再取奇数），刚好覆盖 ±3σ；反过来 <code>sigma</code> 传 0 时由 ksize 推算 σ ≈ 0.3·((k − 1)·0.5 − 1) + 0.8。表里高亮的是当前 σ 按 6σ + 1 得到的 ksize——两条经验公式并不严格互逆：σ = 1 得 7×7，而 7×7 反推却是 1.4。</p>
+</section>
+
+<!-- ===== m1 ===== -->
+<!-- m1：二维高斯是一座圆丘 -->
+<section class="card mod" id="m1" aria-labelledby="m1-h">
+  <h2 id="m1-h">二维高斯是一座圆丘：沿任何一行、任何一列切开，都是同一条钟形曲线</h2>
+  <div class="panel">
+    <svg id="m1-svg" viewBox="0 0 440 428" role="img" aria-label="z = exp(−(x²+y²)/2σ²) 的三维线框圆丘，底座是 x、y 从 −4 到 4 的方格，左侧 z 轴刻度 0、0.5、1。勾选开关后，y = 0 处沿 x 的切线（琥珀）和 x = 0 处沿 y 的切线（青玻璃）加粗显示，都是钟形；下方的剖面图把切线放平，两条切线重合，在 x = ±σ 处高度为 0.607">
+      <defs>
+        <pattern id="m1-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+        <marker id="m1-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ea2be"/></marker>
+      </defs>
+      <rect width="440" height="428" fill="#0c1424"/>
+      <rect width="440" height="428" fill="url(#m1-grid)"/>
+    </svg>
+  </div>
+  <div class="controls one">
+    <label class="slider"><span class="slider-name"><span>σ <em>· 圆丘的腰有多粗</em></span><output id="m1-oSigma">1.0</output></span><input id="m1-sigma" type="range" min="0.5" max="3" step="0.1" value="1"></label>
+  </div>
+  <div class="switches">
+    <label class="switch"><input type="checkbox" id="m1-cx" checked>沿 x 切开（y = 0）</label>
+    <label class="switch"><input type="checkbox" id="m1-cy">沿 y 切开（x = 0）</label>
+  </div>
+  <div class="formula">G(x,y) = exp(−(x²+y²)/2σ²)
+       = exp(−x²/2σ²) · exp(−y²/2σ²) = <span class="f-light">G(x)</span> · <span class="f-glass">G(y)</span></div>
+  <p>指数上只是 <span class="k">x² + y²</span> 相加，而 <span class="k">exp(a + b) = exp(a) · exp(b)</span>，所以二维高斯 = 两个一维高斯的乘积。这正是它能拆成"一横一竖"两遍来算的原因（见下一张图）。</p>
+  <p class="caption">线框是 <span class="k">z = exp(−(x²+y²)/2σ²)</span> 在 x, y ∈ [−4, 4] 上的样子，x、y 方向各 17 条线（步长 0.5），高度按左侧 z 轴的刻度放大画出。峰值恒为 1，与 σ 无关；σ 越大，山脚越宽。拖动滑块，再勾选开关把丘切开：琥珀线上的两个点是 x = ±σ（实心在前、空心在后），高度都是 0.607；下方剖面把切线放平，两条切线完全重合。</p>
+</section>
+
+<!-- ===== m2 ===== -->
+<!-- m2：二维高斯可分离——先横后竖，k² → 2k -->
+<section class="card mod span2" id="m2" aria-labelledby="m2-h">
+  <h2 id="m2-h">二维高斯可分离：先横后竖两遍，每个像素的计算量从 k² 降到 2k</h2>
+  <div class="bar">
+    <button class="btn btn-primary" id="m2-play" type="button">播放</button>
+    <span>跳到</span>
+    <button class="chip" id="m2-st0" type="button" aria-pressed="false">原图</button>
+    <button class="chip" id="m2-st1" type="button" aria-pressed="false">只横向</button>
+    <button class="chip on" id="m2-st2" type="button" aria-pressed="true">横 + 竖</button>
+    <span class="m2-push" aria-hidden="true"></span>
+    <span>核大小</span>
+    <button class="chip on" id="m2-k7" type="button" aria-pressed="true">k = 7（σ ≈ 1）</button>
+    <button class="chip" id="m2-k13" type="button" aria-pressed="false">k = 13（σ ≈ 2）</button>
+  </div>
+  <div class="panel">
+    <svg id="m2-svg" viewBox="0 0 940 380" role="img" aria-label="三幅 15×15 像素图：原图、只做横向一遍、再做竖向一遍；右侧比较每个像素的乘加次数：直接用 k×k 核要 k² 次，拆成一横一竖只要 2k 次">
+      <defs>
+        <pattern id="m2-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+        <marker id="m2-arr-h" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffb340"/></marker>
+        <marker id="m2-arr-v" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6fd6c3"/></marker>
+        <marker id="m2-arr-s" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ea2be"/></marker>
+      </defs>
+      <rect width="940" height="380" fill="#0c1424"/>
+      <rect width="940" height="380" fill="url(#m2-grid)"/>
+
+      <!-- 三联图：标题 -->
+      <text x="96.5" y="30" text-anchor="middle" class="title">原图</text>
+      <text id="m2-t1" x="307.5" y="30" text-anchor="middle" class="title">① 横向一遍 · 1×k 核</text>
+      <text id="m2-t2" x="518.5" y="30" text-anchor="middle" class="title">② 竖向一遍 · k×1 核</text>
+
+      <!-- 三联图：像素（每格一个 rect） -->
+      <g id="m2-p0"></g>
+      <g id="m2-p1"></g>
+      <g id="m2-p2"></g>
+
+      <!-- 两遍之间的箭头：琥珀 = 横向那一遍，青玻璃 = 竖向那一遍 -->
+      <line x1="186" y1="128" x2="212" y2="128" class="m2-arr-h" marker-end="url(#m2-arr-h)"/>
+      <text x="199" y="117" text-anchor="middle" class="lbl lbl-mono lbl-light lbl-s">1×k</text>
+      <line x1="397" y1="128" x2="423" y2="128" class="m2-arr-v" marker-end="url(#m2-arr-v)"/>
+      <text x="410" y="117" text-anchor="middle" class="lbl lbl-mono lbl-glass lbl-s">k×1</text>
+
+      <!-- 扫描窗口（盖在像素上面；琥珀 1×k 在第 1 幅的中间行，青玻璃 k×1 在第 2 幅的中间列） -->
+      <g id="m2-ov" aria-hidden="true">
+        <rect id="m2-winH" class="m2-win" rx="2" display="none"/>
+        <rect id="m2-outH" class="m2-out" display="none"/>
+        <rect id="m2-winV" class="m2-winv" rx="2" display="none"/>
+        <rect id="m2-outV" class="m2-out" display="none"/>
+      </g>
+
+      <!-- 三联图：说明 -->
+      <text x="96.5" y="231" text-anchor="middle" class="lbl lbl-s">15×15 的灰度图</text>
+      <text x="96.5" y="247" text-anchor="middle" class="lbl lbl-s lbl-dim">深底 + 白方块 + 孤立亮点</text>
+      <text id="m2-c1" x="307.5" y="231" text-anchor="middle" class="lbl lbl-s"></text>
+      <text id="m2-c1b" x="307.5" y="247" text-anchor="middle" class="lbl lbl-s lbl-light lbl-mono"></text>
+      <text id="m2-c2" x="518.5" y="231" text-anchor="middle" class="lbl lbl-s"></text>
+      <text id="m2-c2b" x="518.5" y="247" text-anchor="middle" class="lbl lbl-s lbl-glass lbl-mono"></text>
+
+      <!-- 读数 -->
+      <text id="m2-hud" x="14" y="276" class="lbl lbl-mono"></text>
+
+      <!-- 一维核：k 个权重（条高 ∝ 权重，数字保留 3 位小数） -->
+      <text id="m2-strip-t" x="14" y="304" class="lbl lbl-s lbl-dim"></text>
+      <g id="m2-strip"></g>
+
+      <!-- 成本对比：左 k×k 个小方块，右 1×k 横条 + k×1 竖条 -->
+      <text x="778" y="30" text-anchor="middle" class="title">每个像素要算多少次乘加</text>
+      <g id="m2-cost"></g>
+      <line x1="756" y1="96" x2="798" y2="96" class="axis" marker-end="url(#m2-arr-s)"/>
+      <text x="777" y="86" text-anchor="middle" class="lbl lbl-s">拆成两遍</text>
+      <text x="777" y="114" text-anchor="middle" class="lbl lbl-s lbl-mono lbl-dim">k² → 2k</text>
+      <text x="698" y="186" text-anchor="middle" class="lbl lbl-s lbl-dim">直接用 k×k 核</text>
+      <text id="m2-n2" x="698" y="205" text-anchor="middle" class="lbl lbl-mono lbl-light"></text>
+      <text x="858" y="186" text-anchor="middle" class="lbl lbl-s lbl-dim">先横后竖，两遍</text>
+      <text id="m2-nk" x="858" y="205" text-anchor="middle" class="lbl lbl-mono lbl-glass"></text>
+      <text id="m2-pct" x="778" y="224" text-anchor="middle" class="lbl lbl-s lbl-dim"></text>
+
+      <!-- 正确性核对（真算） -->
+      <text x="648" y="250" class="title">核对：同一幅原图，两种算法各算一遍</text>
+      <text x="648" y="271" class="lbl lbl-mono"><tspan class="lbl-light">① 横 1×k</tspan> → <tspan class="lbl-glass">② 竖 k×1</tspan>（两遍）</text>
+      <text x="648" y="289" class="lbl lbl-mono">直接卷积 k×k 二维核（一遍）</text>
+      <text x="648" y="314" class="lbl lbl-mono">逐像素最大相差 = <tspan id="m2-diff" class="lbl-light m2-big"></tspan></text>
+      <text x="648" y="336" class="lbl lbl-s lbl-dim">cv::GaussianBlur 内部就是这么算的</text>
+      <text x="648" y="352" class="lbl lbl-s lbl-dim">（sepFilter2D，所以大核也不算太慢）</text>
+    </svg>
+  </div>
+  <p class="caption">三幅图都是真算出来的：中间那幅只拿 1×k 的核沿横向卷一遍——竖直边变软，亮点被拉成一条横线；右边那幅再只拿 k×1 的核沿竖向卷一遍——水平边也变软，横线摊成圆斑。两遍的结果与直接用 k×k 二维核逐像素相同，而乘加次数从 k² 降到 2k，<code>cv::GaussianBlur</code> 内部就是这么算的（<code>sepFilter2D</code>）。</p>
+</section>
+
+<!-- ===== m3 ===== -->
+<!-- m3：手算 σ = 1 的 3×3 高斯核（通栏，4 步）。所有 id 以 m3- 开头 -->
+<section class="card mod span2" id="m3" aria-labelledby="m3-h">
+  <h2 id="m3-h">手算：σ = 1 的 3×3 高斯核——四步，每个数都算出来</h2>
+
+  <div class="bar">
+    <ol class="hsteps" id="m3-steps" aria-label="手算的四个步骤">
+      <li><button type="button" class="hstep on" data-step="1" aria-current="step">① 一维权重</button></li>
+      <li><button type="button" class="hstep" data-step="2">② 归一化</button></li>
+      <li><button type="button" class="hstep" data-step="3">③ 外积</button></li>
+      <li><button type="button" class="hstep" data-step="4">④ 用到邻域</button></li>
+    </ol>
+    <button type="button" class="btn" id="m3-prev" disabled>上一步</button>
+    <button type="button" class="btn btn-primary" id="m3-next">下一步</button>
+    <span class="m3-count" id="m3-count">第 1 / 4 步</span>
+  </div>
+
+  <div class="panel">
+    <svg id="m3-svg" viewBox="0 0 940 380" role="img" aria-label="钟形曲线 exp(−x²/2σ²) 在 x = −1、0、+1 处的三个采样点：0.6065、1、0.6065">
+      <defs>
+        <pattern id="m3-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+        <marker id="m3-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8ea2be"/></marker>
+      </defs>
+      <rect width="940" height="380" fill="#0c1424"/>
+      <rect width="940" height="380" fill="url(#m3-grid)"/>
+
+      <!-- 第 1 步：一维权重 -->
+      <g id="m3-l1" class="m3-layer on">
+        <text x="24" y="34" class="title">① 一维权重：只算指数部分 exp(−x²/2σ²)，常数先不管（σ = 1）</text>
+        <rect x="548" y="56" width="372" height="304" rx="10" class="m3-box"/>
+        <text x="570" y="86" class="title">三个采样点 = 一张「权重表」</text>
+        <g id="m3-l1-fig"></g>
+        <g id="m3-l1-side"></g>
+      </g>
+
+      <!-- 第 2 步：归一化 -->
+      <g id="m3-l2" class="m3-layer">
+        <text id="m3-l2-title" x="24" y="34" class="title"></text>
+        <rect x="548" y="56" width="372" height="304" rx="10" class="m3-box"/>
+        <text x="570" y="86" class="title">得到一维核 g</text>
+        <g id="m3-l2-fig"></g>
+        <g id="m3-l2-side"></g>
+      </g>
+
+      <!-- 第 3 步：外积 -->
+      <g id="m3-l3" class="m3-layer">
+        <text x="24" y="34" class="title">③ 外积：列向量 g × 行向量 gᵀ = 3×3 的九个数</text>
+        <rect x="548" y="56" width="372" height="304" rx="10" class="m3-box"/>
+        <text x="570" y="86" class="title">每个格子 = 列向量的一位 × 行向量的一位</text>
+        <g id="m3-l3-fig"></g>
+        <g id="m3-l3-side"></g>
+      </g>
+
+      <!-- 第 4 步：用到邻域 -->
+      <g id="m3-l4" class="m3-layer">
+        <text id="m3-l4-title" x="24" y="34" class="title"></text>
+        <rect x="596" y="64" width="324" height="236" rx="10" class="m3-box"/>
+        <g id="m3-l4-fig"></g>
+      </g>
+    </svg>
+  </div>
+
+  <pre class="formula" id="m3-formula" aria-live="polite"></pre>
+
+  <div class="bar" id="m3-preset-bar" hidden>
+    <span>第 4 步：换一个邻域试试</span>
+    <span class="presets">
+      <button type="button" class="chip on" data-preset="ramp" aria-pressed="true">线性斜坡（手册例子）</button>
+      <button type="button" class="chip" data-preset="flat" aria-pressed="false">平坦区</button>
+      <button type="button" class="chip" data-preset="spike" aria-pressed="false">孤立噪点</button>
+      <button type="button" class="chip" data-preset="vedge" aria-pressed="false">竖直边缘</button>
+    </span>
+  </div>
+  <p class="m3-note" id="m3-note" hidden></p>
+
+  <p class="caption">第 1～3 步的数按手册逐级舍入显示（0.274 × 0.452 = 0.124）；第 4 步的结果用未舍入的核算、保留 1 位小数。拿 <code>cv::getGaussianKernel(3, 1, CV_64F)</code> 打印出来就是 <code>[0.274, 0.452, 0.274]</code>，<code>cv::GaussianBlur(src, dst, cv::Size(3, 3), 1)</code> 对每个像素做的就是第 4 步这件事。「权重和为 1 的对称核，在亮度均匀或线性变化的区域不改变像素值，只在突变处（噪声、边缘）才起『抹平』作用」——这也解释了高斯模糊为什么既能去噪、又会让边缘变软。</p>
+</section>
+
+<!-- ===== m5 ===== -->
+<!-- m5：为什么用它——高斯核 vs 均值核（7×7 核热图 + 一维卷积剖面 + 13×9 小图的二维模糊，全部真算） -->
+<section class="card mod" id="m5" aria-labelledby="m5-h">
+  <h2 id="m5-h">为什么用它：均值核“一视同仁”，高斯核近处权重更大，边缘保留得稍好</h2>
+  <div class="panel">
+    <svg id="m5-svg" viewBox="0 0 440 560" role="img" aria-label="上：7×7 均值核与高斯核的权重热图以及各自的一维核；中：同一段阶跃加尖峰的信号分别与两种 7 点核做一维卷积，均值核输出是带尖角的直线斜坡和平顶方块，高斯核输出是平滑的 S 形和圆润的小丘；下：一张 13×9 的竖直边加亮点小图分别被两种核模糊后的像素图">
+      <defs>
+        <pattern id="m5-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+        <clipPath id="m5-clip"><rect id="m5-clipr" x="28" y="246" width="400" height="120"/></clipPath>
+      </defs>
+      <rect width="440" height="560" fill="#0c1424"/>
+      <rect width="440" height="560" fill="url(#m5-grid)"/>
+
+      <!-- ① 核本身：两张 7×7 热图 + 中间读数 + 一维核条 -->
+      <text x="14" y="22" class="title">① 核本身：7×7 的 49 格，权重怎么分</text>
+      <text x="91.5" y="44" text-anchor="middle" class="lbl lbl-s lbl-acc">均值核 7×7</text>
+      <text x="348.5" y="44" text-anchor="middle" class="lbl lbl-s lbl-light">高斯核 σ = 1</text>
+      <g id="m5-boxH"></g>
+      <g id="m5-gauH"></g>
+      <text x="220" y="70" text-anchor="middle" class="lbl lbl-s lbl-dim">中心权重</text>
+      <text id="m5-r1" x="220" y="90" text-anchor="middle" class="lbl lbl-s lbl-mono"></text>
+      <text id="m5-r2" x="220" y="108" text-anchor="middle" class="lbl lbl-s lbl-mono"></text>
+      <text id="m5-r3" x="220" y="128" text-anchor="middle" class="lbl lbl-s lbl-light"></text>
+      <text id="m5-boxN" x="91.5" y="156" text-anchor="middle" class="lbl lbl-s lbl-mono lbl-acc"></text>
+      <text id="m5-gauN" x="348.5" y="156" text-anchor="middle" class="lbl lbl-s lbl-mono lbl-light"></text>
+      <text x="14" y="176" class="lbl lbl-s lbl-dim">一维核（横、竖各扫一遍用的就是这 7 个数；二维核 = 它 × 它）</text>
+      <text x="46" y="193.5" class="lbl lbl-s lbl-acc">均值核</text>
+      <g id="m5-boxK"></g>
+      <text x="46" y="217.5" class="lbl lbl-s lbl-light">高斯核</text>
+      <g id="m5-gauK"></g>
+
+      <!-- ② 一维剖面：输入（钢灰细线 + 采样点）、两种核的输出、7 点窗口、探针 -->
+      <text x="14" y="242" class="title">② 一维剖面：阶跃 + 尖峰，各卷积一遍</text>
+      <rect id="m5-band" class="band" x="30" y="254" width="0" height="104"/>
+      <line x1="30" y1="248" x2="30" y2="362" class="axis"/>
+      <line x1="26" y1="358" x2="430" y2="358" class="axis"/>
+      <text x="26" y="258" text-anchor="end" class="lbl lbl-s lbl-mono lbl-dim">1.0</text>
+      <text x="26" y="362" text-anchor="end" class="lbl lbl-s lbl-mono lbl-dim">0</text>
+      <text x="30" y="374" text-anchor="middle" class="lbl lbl-s lbl-mono lbl-dim">0</text>
+      <text x="426" y="374" text-anchor="middle" class="lbl lbl-s lbl-mono lbl-dim">40</text>
+      <g id="m5-gIn"></g>
+      <g clip-path="url(#m5-clip)">
+        <path id="m5-lBox" class="out-box"/>
+        <path id="m5-lGau" class="out-gau"/>
+      </g>
+      <text x="125" y="274" text-anchor="end" class="lbl lbl-s lbl-light">平滑的 S 形</text>
+      <text x="213" y="274" class="lbl lbl-s lbl-acc">直线、带尖角</text>
+      <text x="315" y="262" class="lbl lbl-s lbl-light">圆润的小丘</text>
+      <text x="344" y="283" class="lbl lbl-s lbl-acc">平顶方块</text>
+      <g id="m5-legend"></g>
+      <g id="m5-gProbe">
+        <line id="m5-pline" class="probe" y1="250" y2="362"/>
+        <circle id="m5-dIn" r="2.5" class="in-dot"/>
+        <circle id="m5-dBox" r="4.5" class="ring"/>
+        <circle id="m5-dGau" r="3" class="dot-g"/>
+      </g>
+      <rect id="m5-hit" class="hit" x="30" y="248" width="396" height="114" fill="transparent"/>
+      <text id="m5-read" x="30" y="394" class="lbl lbl-s lbl-mono"></text>
+
+      <!-- ③ 二维小图：原图 / 均值核 / 高斯核，指针悬停读出同一像素的三个亮度 -->
+      <text x="14" y="414" class="title">③ 二维小图（13×9）：竖直边 + 亮点，各模糊一遍</text>
+      <text x="76.5" y="430" text-anchor="middle" class="lbl lbl-s lbl-dim">原图</text>
+      <text x="218.5" y="430" text-anchor="middle" class="lbl lbl-s lbl-acc">均值核 7×7</text>
+      <text x="360.5" y="430" text-anchor="middle" class="lbl lbl-s lbl-light">高斯核 σ = 1</text>
+      <g id="m5-im0" shape-rendering="crispEdges"></g>
+      <g id="m5-im1" shape-rendering="crispEdges"></g>
+      <g id="m5-im2" shape-rendering="crispEdges"></g>
+      <rect id="m5-hl0" class="hl" display="none"/>
+      <rect id="m5-hl1" class="hl" display="none"/>
+      <rect id="m5-hl2" class="hl" display="none"/>
+      <text x="76.5" y="533" text-anchor="middle" class="lbl lbl-s lbl-dim">输入</text>
+      <text x="218.5" y="533" text-anchor="middle" class="lbl lbl-s lbl-acc">边缘两侧硬混在一起</text>
+      <text x="360.5" y="533" text-anchor="middle" class="lbl lbl-s lbl-light">边缘保留得稍好，更自然</text>
+      <rect id="m5-ih0" class="hit" data-k="0" x="18" y="436" width="117" height="81" fill="transparent"/>
+      <rect id="m5-ih1" class="hit" data-k="1" x="160" y="436" width="117" height="81" fill="transparent"/>
+      <rect id="m5-ih2" class="hit" data-k="2" x="302" y="436" width="117" height="81" fill="transparent"/>
+      <text id="m5-iread" x="14" y="552" class="lbl lbl-s lbl-mono lbl-dim"></text>
+    </svg>
+  </div>
+  <div class="controls one">
+    <label class="slider"><span class="slider-name"><span>探针位置 <em>· 7 点窗口（左右各 3 个采样点）盖住哪里，三条线在该处的值见面板读数</em></span><output id="m5-oProbe"></output></span><input id="m5-probe" type="range" min="0" max="40" step="1" value="14"></label>
+  </div>
+  <p class="caption">手册「为什么要用它」的两条：<b>作为平滑权重</b>——离中心近的像素更可能和中心属于同一个物体，应该占更大权重；均值核“一视同仁”，会把边缘两侧硬混在一起，高斯核让边缘保留得稍好，模糊看起来更自然（W3）。<b>没有副作用</b>——高斯核处处光滑，平滑后不会产生原本没有的“振铃”（Box 核就会）。两种核的权重和都是 1，所以平坦处输出相同（红线藏在琥珀线下），差别只在边缘和尖峰：均值核把边缘拉成带尖角的直线斜坡、把尖峰摊成 7 宽的平顶方块；高斯核是平滑的 S 形与圆润的小丘，中心权重 0.399 让尖峰中心还留下四成。</p>
+</section>
+
+<!-- ===== m6 ===== -->
+<!-- m6：为什么噪声像钟——中心极限定理（N 个均匀随机数之和的直方图 + 同均值、σ = √(N/12) 的高斯曲线，全部真算） -->
+<section class="card mod" id="m6" aria-labelledby="m6-h">
+  <h2 id="m6-h">为什么噪声像钟：许多互不相关的小随机因素叠加起来，结果趋向高斯（中心极限定理）</h2>
+  <div class="bar">
+    <span>N =</span>
+    <button type="button" class="chip m6-n" data-n="1" aria-pressed="false" aria-label="N = 1">1</button>
+    <button type="button" class="chip m6-n" data-n="2" aria-pressed="false" aria-label="N = 2">2</button>
+    <button type="button" class="chip m6-n" data-n="3" aria-pressed="false" aria-label="N = 3">3</button>
+    <button type="button" class="chip m6-n on" data-n="5" aria-pressed="true" aria-label="N = 5">5</button>
+    <button type="button" class="chip m6-n" data-n="10" aria-pressed="false" aria-label="N = 10">10</button>
+    <button type="button" class="chip m6-n" data-n="30" aria-pressed="false" aria-label="N = 30">30</button>
+    <button type="button" class="btn" id="m6-redo">重新抽样</button>
+    <label class="switch"><input type="checkbox" id="m6-bands" checked>显示 ±1σ / ±2σ / ±3σ 面积带</label>
+  </div>
+  <div class="panel">
+    <svg id="m6-svg" viewBox="0 0 440 400" role="img" aria-label="20000 个样本的直方图，每个样本是 N 个 [−0.5, 0.5) 均匀随机数之和；柱子用钢灰，叠加同均值、σ = √(N/12) 的琥珀色高斯曲线。N = 1 时是平顶，N = 2 时是三角形，N 越大柱子越贴合钟形曲线">
+      <defs>
+        <pattern id="m6-grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#19243d" stroke-width="1"/></pattern>
+        <clipPath id="m6-clip"><rect x="34" y="40" width="392" height="264"/></clipPath>
+      </defs>
+      <rect width="440" height="400" fill="#0c1424"/>
+      <rect width="440" height="400" fill="url(#m6-grid)"/>
+      <text id="m6-title" x="14" y="22" class="title"></text>
+      <g id="m6-gBands"></g>
+      <g id="m6-gMean"></g>
+      <g id="m6-gBars" clip-path="url(#m6-clip)"></g>
+      <path id="m6-curve" class="curve" clip-path="url(#m6-clip)"/>
+      <line x1="34" y1="36" x2="34" y2="304" class="axis"/>
+      <line x1="30" y1="304" x2="430" y2="304" class="axis"/>
+      <text x="30" y="308" text-anchor="end" class="lbl lbl-s lbl-mono lbl-dim">0</text>
+      <text id="m6-y1" x="30" y="48" text-anchor="end" class="lbl lbl-s lbl-mono lbl-dim"></text>
+      <g id="m6-gTicks"></g>
+      <g id="m6-legend"></g>
+      <text id="m6-r1" x="14" y="338" class="lbl lbl-mono"></text>
+      <text id="m6-r2" x="14" y="356" class="lbl lbl-s lbl-mono"></text>
+      <text id="m6-r3" x="14" y="372" class="lbl lbl-s lbl-mono"></text>
+      <text id="m6-r4" x="14" y="388" class="lbl lbl-s lbl-mono"></text>
+    </svg>
+  </div>
+  <p class="caption">手册「作为噪声模型」：许多互不相关的小随机因素叠加起来，结果趋向高斯（中心极限定理）。传感器热噪声正是这样，所以 W3 用 <code>cv::randn(noise, 0, 25)</code> 模拟它——这句代码就是在按这条钟形曲线撒随机数（均值 0、σ = 25）：噪声幅度大多在 ±25（±1σ）以内，超过 ±50（±2σ）的很少。把 N 切到 1（平顶）、2（三角形）、10 或 30（柱子和曲线几乎重合），看直方图怎样一步步变成钟形；横轴以 σ 为单位，所以 N 变了钟形也不变宽窄。每个样本 = N 个 [−0.5, 0.5) 均匀随机数之和，随机数由固定种子的 <code>GD4.mulberry32</code> 生成，点「重新抽样」换一组。</p>
+</section>
+      </div><!-- /.lower -->
+    </main>
+<aside class="side">
+      <section class="card walk">
+        <div class="walk-head"><h2>怎么读这张图</h2><span id="stepCount">完整图</span></div>
+        <ol class="steps" id="steps">
+          <li><button class="step" data-i="1"><span class="dot"></span>钟形曲线：一张权重表</button></li>
+          <li><button class="step" data-i="2"><span class="dot"></span>σ：腰有多粗</button></li>
+          <li><button class="step" data-i="3"><span class="dot"></span>离中心越远，权重越小</button></li>
+          <li><button class="step" data-i="4"><span class="dot"></span>归一化常数：面积 = 1</button></li>
+          <li><button class="step" data-i="5"><span class="dot"></span>3σ 以外可以忽略</button></li>
+          <li><button class="step" data-i="6"><span class="dot"></span>采样 → 一维核</button></li>
+          <li><button class="step" data-i="7"><span class="dot"></span>外积 → 3×3 核</button></li>
+          <li><button class="step" data-i="8"><span class="dot"></span>九个数之和 = 1</button></li>
+        </ol>
+        <div class="step-body" id="stepBody" aria-live="polite">
+          <h3 id="stepTitle"></h3>
+          <p id="stepText"></p>
+          <pre class="formula" id="stepFormula" hidden></pre>
+        </div>
+        <div class="walk-btns">
+          <button class="btn btn-primary" id="bPlay">播放讲解</button>
+          <button class="btn" id="bPrev">上一步</button>
+          <button class="btn" id="bNext">下一步</button>
+          <button class="btn" id="bReset">重置</button>
+        </div>
+      </section>
+
+      <section class="card faq">
+        <h2>三个常见疑问</h2>
+        <h3>滤波时为什么不用 1/(σ√2π)？</h3>
+        <p>核只取曲线上有限几个整数点，这几个点的和本来就不等于曲线下的面积。直接让取到的几个数相加等于 1，输出才不会整体变亮或变暗；常数在「逐个除以和」这一步被约掉了。</p>
+        <h3>ksize 和 sigma 只填一个会怎样？</h3>
+        <p><code>ksize</code> 传 0，按 σ 取 ksize ≈ 6σ+1 再取奇数（σ = 1 → 7，σ = 2 → 13）；<code>sigma</code> 传 0，按 ksize 反推 σ ≈ 0.3·((k−1)·0.5 − 1) + 0.8（k = 3 → 0.8，k = 7 → 1.4）。两个只填一个即可，OpenCV 自动补另一个。</p>
+        <h3>为什么高斯模糊既能去噪、又会让边缘变软？</h3>
+        <p>权重和为 1 的对称核，在亮度均匀或线性变化的区域算出来还是原值；只有突变处——孤立的噪点、台阶状的边缘——会被邻居「拉平」。噪点被摊薄就是去噪，边缘被拉成过渡带就是变软，是同一个动作的两面。</p>
+      </section>
+    </aside>
+  </div>
+</div>
+<script>
+// 公共小工具：页面里所有模块都通过 window.GD4 取用；除此之外任何模块都不得定义全局变量
+window.GD4=(function(){
+  'use strict';
+  const NS='http://www.w3.org/2000/svg';
+  const $=id=>document.getElementById(id);
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const fmt=(v,d=2)=>(Math.abs(v)<0.5*Math.pow(10,-d)?0:v).toFixed(d);   // 固定小数位，避免 -0
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const gauss=(x,s)=>Math.exp(-x*x/(2*s*s));                // 未归一化的钟形：峰值恒为 1（"权重表"）
+  const pdf=(x,s)=>gauss(x,s)/(s*Math.sqrt(2*Math.PI));     // 归一化：曲线下面积 = 1（"概率曲线"）
+
+  // 长度 k（奇数）的一维高斯核：在整数位置采样，再除以总和，所以和 = 1
+  function kernel1d(k,s){
+    const r=(k-1)/2,w=[];let sum=0;
+    for(let i=-r;i<=r;i++){const v=gauss(i,s);w.push(v);sum+=v;}
+    return w.map(v=>v/sum);
+  }
+  // k×k 二维核 = 一维核与自身的外积（这正是"可分离"）
+  function kernel2d(k,s){
+    const w=kernel1d(k,s),K=[];
+    for(let y=0;y<k;y++){const row=[];for(let x=0;x<k;x++)row.push(w[y]*w[x]);K.push(row);}
+    return K;
+  }
+  const ksizeFor=s=>Math.max(3,Math.round(6*s+1)|1);        // ksize 传 0 时：ksize ≈ 6σ+1，再取奇数（8 位图）
+  const sigmaFor=k=>0.3*((k-1)*0.5-1)+0.8;                  // sigma 传 0 时：由 ksize 推算
+
+  // 可复现的伪随机数（0 ≤ r < 1）
+  function mulberry32(a){
+    return function(){
+      a|=0;a=a+0x6D2B79F5|0;
+      let t=Math.imul(a^a>>>15,1|a);
+      t=t+Math.imul(t^t>>>7,61|t)^t;
+      return((t^t>>>14)>>>0)/4294967296;
+    };
+  }
+  const reflect=(i,n)=>i<0?-i:i>=n?2*n-2-i:i;               // BORDER_REFLECT_101：GaussianBlur 的默认边界处理
+
+  // 可分离高斯模糊：先横后竖。img 是二维数组（每行一个数组），返回同尺寸的新数组
+  function blur(img,k,s){
+    const H=img.length,W=img[0].length,r=(k-1)/2,w=kernel1d(k,s),tmp=new Array(H),out=new Array(H);
+    for(let y=0;y<H;y++){tmp[y]=new Array(W);out[y]=new Array(W);}
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=0;for(let i=-r;i<=r;i++)a+=w[i+r]*img[y][reflect(x+i,W)];tmp[y][x]=a;}
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){let a=0;for(let i=-r;i<=r;i++)a+=w[i+r]*tmp[reflect(y+i,H)][x];out[y][x]=a;}
+    return out;
+  }
+  // 直接用 k×k 二维核算一遍（filter2D 的做法：不翻转核），边界同上
+  function conv2d(img,K){
+    const H=img.length,W=img[0].length,k=K.length,r=(k-1)/2,out=new Array(H);
+    for(let y=0;y<H;y++){
+      out[y]=new Array(W);
+      for(let x=0;x<W;x++){let a=0;for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)a+=K[j+r][i+r]*img[reflect(y+j,H)][reflect(x+i,W)];out[y][x]=a;}
+    }
+    return out;
+  }
+  // 把 0~255 的灰度值变成 rgb() 颜色（越界截断）
+  const gray=v=>{const g=Math.round(clamp(v,0,255));return `rgb(${g},${g},${g})`;};
+
+  // 创建 / 修改 SVG 元素
+  function el(tag,attrs,parent){
+    const e=document.createElementNS(NS,tag);
+    if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);
+    if(parent)parent.appendChild(e);
+    return e;
+  }
+  const set=(e,attrs)=>{for(const k in attrs)e.setAttribute(k,attrs[k]);return e;};
+
+  return {NS,$,clamp,fmt,reduce,gauss,pdf,kernel1d,kernel2d,ksizeFor,sigmaFor,mulberry32,reflect,blur,conv2d,gray,el,set};
+})();
+</script>
+<script>
+// 主舞台：左边一条可调 σ 的钟形曲线（探针、±σ、±3σ 窗口），右边「采样 → 归一化 → 外积」得到当前 σ 下的 3×3 核
+(function(){
+'use strict';
+const {NS,$,clamp,fmt,gauss,kernel2d,ksizeFor,el,set:setEl,reduce}=window.GD4;
+const set=(id,attrs)=>setEl($(id),attrs);                     // 按 id 批量设置 SVG 属性；已有元素时用 setEl
+
+// 几何常量。左图：cx 是 x=0 的画布位置，unit 是每个像素单位的宽度，base 是横轴，h 是权重 1 对应的高度。
+// 右图：hc/hcw 是列向量 g 的位置与宽度，gx 是 3×3 网格的左边，cell/gap 是格子尺寸与间距，y* 是各行顶部的 y。
+const L={cx:280,base:400,unit:44,h:290,xmin:-5,xmax:5};
+const R={hc:636,hcw:52,gx:696,cell:64,gap:4,yTap:90,hTap:40,yHead:162,hHead:32,yGrid:204};
+const COL=i=>R.gx+i*(R.cell+R.gap);
+const ROW=i=>R.yGrid+i*(R.cell+R.gap);
+const DEF={sigma:1,d:2};
+const S={...DEF};
+const MINUS='\u2212';
+let step=0,timer=null,raf=null,done=null,autoNorm=null,autoWin=null;
+
+const svg=$('stage');
+const layers=[...svg.querySelectorAll('.layer')];
+const X=x=>L.cx+x*L.unit;
+const Y=w=>L.base-w*L.h;
+const K1=s=>1/(s*Math.sqrt(2*Math.PI));                 // 归一化常数 1/(σ√2π)
+const cNorm=$('cNorm'),cWin=$('cWin');
+const val=(x,s)=>gauss(x,s)*(cNorm.checked?K1(s):1);    // 曲线在 x 处的高度（权重表模式下峰值 = 1）
+const raw=()=>[val(-1,S.sigma),val(0,S.sigma),val(1,S.sigma)];
+const g1=()=>{const r=raw(),t=r[0]+r[1]+r[2];return r.map(v=>v/t);};
+const stat=()=>{let t=0,mx=0,mn=1;kernel2d(3,S.sigma).forEach(r=>r.forEach(v=>{t+=v;mx=Math.max(mx,v);mn=Math.min(mn,v);}));return{t,mx,mn};};
+
+// ---------- 一次性创建：刻度、采样点、右图的盒子与网格 ----------
+const gTicks=$('g-ticks'),ticks=[];
+for(let t=L.xmin;t<=L.xmax;t++){
+  el('line',{x1:X(t),y1:L.base,x2:X(t),y2:L.base+6,class:'tick'},gTicks);
+  ticks.push(el('text',{x:X(t),y:422,class:'ticklbl','text-anchor':'middle'},gTicks));
+}
+[0.5,1].forEach(w=>el('line',{x1:60,y1:Y(w),x2:500,y2:Y(w),class:'guide'},gTicks));
+[[0,'0'],[0.5,'0.5'],[1,'1']].forEach(([w,t])=>{el('text',{x:52,y:Y(w)+4,class:'ticklbl','text-anchor':'end'},gTicks).textContent=t;});
+
+const gSamp=$('g-samples'),samples=[];
+for(let i=-3;i<=3;i++) samples.push({x:i,e:el('circle',{r:Math.abs(i)<=1?5.5:4,class:Math.abs(i)<=1?'sample-in':'sample'},gSamp)});
+
+const gTaps=$('g-taps'),gOuter=$('g-outer'),taps=[],heads=[],hcols=[],cells=[];
+for(let i=0;i<3;i++){
+  const x=COL(i),cx=x+R.cell/2;
+  el('rect',{x,y:R.yTap,width:R.cell,height:R.hTap,rx:6,class:'box'+(i===1?' box-hot':'')},gTaps);
+  taps.push({x:el('text',{x:cx,y:R.yTap+15,class:'lbl lbl-dim lbl-s','text-anchor':'middle'},gTaps),
+             v:el('text',{x:cx,y:R.yTap+33,class:'lbl lbl-mono','text-anchor':'middle'},gTaps)});
+  el('rect',{x,y:R.yHead,width:R.cell,height:R.hHead,rx:6,class:'box box-hot'},gTaps);
+  heads.push(el('text',{x:cx,y:R.yHead+21,class:'lbl lbl-mono lbl-light','text-anchor':'middle'},gTaps));
+  el('rect',{x:R.hc,y:ROW(i),width:R.hcw,height:R.cell,rx:6,class:'box box-hot'},gOuter);
+  hcols.push(el('text',{x:R.hc+R.hcw/2,y:ROW(i)+R.cell/2+5,class:'lbl lbl-mono lbl-light','text-anchor':'middle'},gOuter));
+  cells.push([]);
+  for(let j=0;j<3;j++){
+    const r=el('rect',{x:COL(j),y:ROW(i),width:R.cell,height:R.cell,rx:6,class:'kcell'},gOuter);
+    cells[i].push({r,t:el('text',{x:COL(j)+R.cell/2,y:ROW(i)+R.cell/2+5,class:'cell-num','text-anchor':'middle'},gOuter)});
+  }
+}
+
+const hudSigma=$('hudSigma'),hudX=$('hudX'),hudW=$('hudW'),hudPeak=$('hudPeak'),hudArea=$('hudArea'),hudK=$('hudK');
+const oSigma=$('oSigma'),oDist=$('oDist'),sSigma=$('sSigma'),sDist=$('sDist');
+const steps=$('steps'),stepCount=$('stepCount'),stepTitle=$('stepTitle'),stepText=$('stepText'),stepFormula=$('stepFormula'),stepBody=$('stepBody');
+const bPlay=$('bPlay'),bPrev=$('bPrev'),bNext=$('bNext'),bReset=$('bReset');
+const probeHit=$('probeHit'),hint=$('hint');
+
+// ---------- 渲染 ----------
+function render(){
+  const s=S.sigma,d=S.d,n=cNorm.checked,pk=n?K1(s):1,w=val(d,s),ks=ksizeFor(s);
+  const rw=raw(),sum=rw[0]+rw[1]+rw[2],g=rw.map(v=>v/sum),K=kernel2d(3,s);
+  let total=0,mx=0;K.forEach(r=>r.forEach(v=>{total+=v;mx=Math.max(mx,v);}));
+  svg.classList.toggle('norm',n);
+
+  // 1) 曲线与面积
+  let dp='';
+  for(let i=0;i<=200;i++){const x=-5+i/20;dp+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(val(x,s)).toFixed(1);}
+  set('curve',{d:dp});
+  set('area',{d:`M${X(-5)} ${L.base}${dp.replace(/^M/,'L')}L${X(5)} ${L.base}Z`});   // 底边左端 → 沿曲线 → 底边右端 → 闭合
+  set('peakLbl',{x:L.cx-10,y:Y(pk)-8}); $('peakLbl').textContent=fmt(pk,3);
+  set('areaLbl',{x:515,y:116,'text-anchor':'end'});            // 放在右上角：任何 σ 下曲线都够不到这里
+  $('areaLbl').textContent=`曲线下面积 = ${fmt(n?1:s*Math.sqrt(2*Math.PI),3)}`;
+  $('areaLbl').setAttribute('class','lbl lbl-mono '+(n?'lbl-glass':'lbl-light'));
+  $('yDesc').textContent=n?'纵轴：概率密度（曲线下面积 = 1）':'纵轴：相对权重（峰值 = 1）';
+
+  // 2) ±σ：两条虚线 + 腰线 + 高度
+  const sx=X(s),lx=X(-s),sy=Y(val(s,s)),sr=sx<380;              // 标签放右侧要留出 ~110px：太靠右就改放点的左侧
+  set('sigLineR',{x1:sx,y1:L.base,x2:sx,y2:sy}); set('sigLineL',{x1:lx,y1:L.base,x2:lx,y2:sy});
+  set('sigWaist',{x1:lx,y1:sy,x2:sx,y2:sy});
+  set('sigDotR',{cx:sx,cy:sy}); set('sigDotL',{cx:lx,cy:sy});
+  set('sigLbl',{x:sx+(sr?10:-10),y:sy-10,'text-anchor':sr?'start':'end'});
+  $('sigLbl').textContent=`x = ±σ：${fmt(val(s,s),3)}`;
+
+  // 3) 探针：竖线 + 曲线上的点 + 读数。读数依次试 右上 / 右下 / 左上 / 左下，避开 σ 标签、峰值、面积和顶部图例的包围盒
+  const px=X(d),py=Y(w),pr=px<=470;
+  set('probeLine',{x1:px,y1:L.base,x2:px,y2:py}); set('probeDot',{cx:px,cy:py});
+  ['probeRing','probeHandle','probeHit'].forEach(id=>set(id,{cx:px,cy:L.base}));
+  const pW=46,pH=15;
+  const reserved=[
+    [sr?sx+8:sx-132,sy-24,124,18],                                   // x = ±σ：0.607
+    [L.cx-50,Y(pk)-22,52,18],                                         // 峰值标签
+    [296,84,220,16],                                                  // 顶部窗口图例
+    [392,103,124,17],                                                 // 曲线下面积
+  ];
+  const cand=pr
+    ?[['start',px+12,py-12],['start',px+12,py+22],['end',px-12,py-12],['end',px-12,py+22]]
+    :[['end',px-12,py-12],['end',px-12,py+22],['start',px+12,py-12],['start',px+12,py+22]];
+  let placed=null;
+  for(const [anc,cx0,by] of cand){
+    const bx=anc==='start'?cx0:cx0-pW;
+    if(bx<6||bx+pW>530) continue;                                     // 不伸出左图
+    if(!reserved.some(b=>bx<b[0]+b[2]&&bx+pW>b[0]&&by-11<b[1]+b[3]&&by-11+pH>b[1])){placed={anc,cx0,by};break;}
+  }
+  if(!placed) placed={anc:cand[0][0],cx0:cand[0][1],by:cand[0][2]};
+  set('probeLbl',{x:placed.cx0,y:placed.by,'text-anchor':placed.anc});
+  $('probeLbl').textContent=fmt(w,3);
+  set('probeX',{x:px-16,y:424,'text-anchor':'end'}); $('probeX').textContent=`x = ${fmt(d,1)}`;
+  set('hint',{transform:`translate(${clamp(px+16,60,436)},${L.base+14})`});
+  probeHit.setAttribute('aria-valuenow',d.toFixed(1));
+  probeHit.setAttribute('aria-valuetext',`x = ${fmt(d,1)}，${n?'概率密度':'相对权重'} ${fmt(w,3)}`);
+
+  // 4) 横轴刻度：探针自己的 x 标签在它左边，所以左边的刻度藏 1 格；「拖动我」提示在它右边时，右边也藏到 1.9 格
+  const hideR=hint.classList.contains('show')?1.9:1.0;
+  ticks.forEach((t,i)=>{const v=i+L.xmin,dist=Math.abs(v-d);t.textContent=(v<d?dist<=1.8:dist<hideR)?'':String(v).replace('-',MINUS);});
+  samples.forEach(o=>setEl(o.e,{cx:X(o.x),cy:Y(val(o.x,s))}));
+
+  // 5) ±3σ 窗口：红色尾巴 + 横轴下方的方括号
+  const t3=3*s,x1=Math.max(-5,-t3),x2=Math.min(5,t3);
+  const tail=(a,b)=>{let p=`M${X(a).toFixed(1)} ${L.base}`;for(let x=a;x<=b+1e-9;x+=0.1)p+=`L${X(x).toFixed(1)} ${Y(val(x,s)).toFixed(1)}`;return p+`L${X(b).toFixed(1)} ${L.base}Z`;};
+  set('tailL',{d:t3<5?tail(-5,-t3):''}); set('tailR',{d:t3<5?tail(t3,5):''});
+  set('bracket',{d:t3<5?`M${X(x1).toFixed(1)} 437V444H${X(x2).toFixed(1)}V437`:''});
+  set('winLbl',{x:(X(x1)+X(x2))/2,y:462});
+  $('winLbl').textContent=t3<5?`±3σ → ksize ≈ 6σ+1 = ${ks}（取奇数）`:`3σ = ${fmt(t3,1)}：窗口比画面还宽，ksize ≈ 6σ+1 = ${ks}`;
+  $('winLegend').textContent=t3<5?'红色：|x| > 3σ，权重不到 1.1%':'3σ 已超出画面：右边的红色尾巴看不到';
+
+  // 6) 右图：采样 → 归一化 → 外积
+  const xl=[`${MINUS}1`,'0','+1'];
+  taps.forEach((o,i)=>{o.x.textContent=`x = ${xl[i]}`;o.v.textContent=fmt(rw[i],4);o.v.setAttribute('class','lbl lbl-mono '+(i===1?'lbl-light':''));});
+  $('tapArrow').textContent=`÷ 和 ${fmt(sum,4)}（归一化）`;
+  heads.forEach((t,i)=>{t.textContent=fmt(g[i],3);});
+  hcols.forEach((t,i)=>{t.textContent=fmt(g[i],3);});
+  cells.forEach((row,i)=>row.forEach((c,j)=>{const v=K[i][j],op=v/mx;c.r.setAttribute('fill-opacity',(op*0.95).toFixed(3));c.t.textContent=fmt(v,3);c.t.setAttribute('fill',op>0.5?'#0c1424':'#ffe2a8');}));
+  $('sumLbl').textContent=`九个数之和 = ${fmt(total,3)}${Math.abs(total-1)<1e-9?' ✓':''}`;
+
+  // 7) 读数
+  hudSigma.textContent=fmt(s,1); hudX.textContent=fmt(d,1); hudW.textContent=fmt(gauss(d,s),3);
+  hudPeak.textContent=fmt(pk,3); hudArea.textContent=fmt(n?1:s*Math.sqrt(2*Math.PI),3); hudK.textContent=ks;
+  oSigma.textContent=fmt(s,1); oDist.textContent=fmt(d,1);
+
+  const st=STEPS[step];
+  if(st&&st.f&&!stepFormula.hidden) stepFormula.innerHTML=st.f();
+}
+
+// ---------- 讲解 ----------
+const STEPS={
+  0:{t:'先看整体',s:()=> '左边是那条「中间高、两边低」的钟形曲线：拉动 σ 滑块看腰有多粗，拖动白色手柄看离中心多远的邻居还占多少权重。右边把曲线在 x = −1、0、+1 三点的值抄下来、归一化、两两相乘，就是 3×3 高斯核的九个数。按「播放讲解」拆成 8 步，也可以直接摆弄滑块和开关。',f:null},
+  1:{t:'钟形曲线：一张权重表',s:()=> '公式的核心是 exp(−x²/2σ²)：x = 0 时最大，离中心越远越小。滤波时它就是一张「权重表」——离中心近的像素更可能和中心属于同一个物体，应该占更大权重；均值核「一视同仁」，高斯核是「近处重、远处轻」。',
+     f:()=>`G(x) = 1/(σ√2π) · exp(−x²/2σ²)\nx = 0 时  exp(0) = <span class="f-light">1</span>（峰值）\n当前 σ = ${fmt(S.sigma,1)}`},
+  2:{t:'σ：腰有多粗',s:()=> '标准差 σ 决定曲线的宽窄：在 x = ±σ 处，高度正好降到峰值的 exp(−0.5) ≈ 0.607，所以 σ 就是「模糊半径」。拉动 σ 滑块，青色的两条虚线跟着往外走，曲线跟着变宽——但 ±σ 处永远是峰值的 0.607。',
+     f:()=>`x = ±σ 时  exp(−σ²/2σ²) = exp(−0.5) ≈ 0.607\n当前 σ = ${fmt(S.sigma,1)}，±σ 处的高度 = <span class="f-glass">${fmt(val(S.sigma,S.sigma),3)}</span>`},
+  3:{t:'离中心越远，权重越小',s:()=> `白色手柄在 x = ${fmt(S.d,1)}：σ = ${fmt(S.sigma,1)} 时，这个邻居的权重是 exp(−${fmt(S.d,1)}² / (2·${fmt(S.sigma,1)}²)) ≈ ${fmt(gauss(S.d,S.sigma),3)}。手册的例子：同样看距离 2 的邻居，σ = 1 时只剩 0.135（14%），σ = 2 时还有 0.607（61%）。所以 σ 越大，更远的像素仍占可观的权重，平均的范围更大，细节被抹掉更多。`,
+     f:()=>`σ = 1：exp(−4/2) = exp(−2) ≈ 0.135\nσ = 2：exp(−4/8) = exp(−0.5) ≈ 0.607\n当前：x = ${fmt(S.d,1)}，σ = ${fmt(S.sigma,1)} → <span class="f-light">${fmt(gauss(S.d,S.sigma),3)}</span>`},
+  4:{t:'归一化常数：面积 = 1',s:()=> `${cNorm.checked?'画面上现在已是概率曲线：':'勾选「概率曲线」后：'}1/(σ√2π) 把曲线整体压矮或抬高，让曲线下方的面积正好等于 1——这样它才是一条「概率曲线」（总概率为 1）。σ = ${fmt(S.sigma,1)} 时峰值变成 1/(σ√2π) = ${fmt(K1(S.sigma),3)}，σ 越大峰越矮、腰越粗。滤波时不用它，而是让核内权重之和等于 1（第 6 步）。`,
+     f:()=>`1/(σ√2π) = 1/(${fmt(S.sigma,1)} × 2.507) = <span class="f-glass">${fmt(K1(S.sigma),3)}</span>\n面积 = 1.000（总概率为 1）`},
+  5:{t:'3σ 以外可以忽略',s:()=> '离中心超过 3σ 时，权重不到峰值的 exp(−4.5) ≈ 1.1%（红色区域），可以忽略。所以 GaussianBlur 在 ksize 传 0 时自动取 ksize ≈ 6σ + 1（再取奇数），刚好覆盖 ±3σ：σ = 1 得 7，σ = 2 得 13。反过来 sigma 传 0 时，由 ksize 推算 σ ≈ 0.3·((k−1)·0.5 − 1) + 0.8。',
+     f:()=>`exp(−(3σ)²/2σ²) = exp(−4.5) ≈ 0.011\n当前 σ = ${fmt(S.sigma,1)}：ksize ≈ 6×${fmt(S.sigma,1)} + 1 = ${fmt(6*S.sigma+1,1)} → 取奇数 <span class="f-acc">${ksizeFor(S.sigma)}</span>`},
+  6:{t:'采样 → 一维核',s:()=> {const g=g1();return `滤波只在整数像素位置取值：把曲线在 x = −1、0、+1 三点的值抄下来（右边最上一行），常数先不管。再让三个数相加等于 1——逐个除以它们的和——得到一维核 g = [${fmt(g[0],3)} ${fmt(g[1],3)} ${fmt(g[2],3)}]。cv::getGaussianKernel(3, 1) 打印出来的就是它（σ = 1 时）。`;},
+     f:()=>{const r=raw(),g=g1(),t=r[0]+r[1]+r[2];return `采样：[${fmt(r[0],4)}, ${fmt(r[1],4)}, ${fmt(r[2],4)}]\n和 = ${fmt(t,4)}\ng = [${fmt(g[0],3)} <span class="f-light">${fmt(g[1],3)}</span> ${fmt(g[2],3)}]　（和 = 1）`;}},
+  7:{t:'外积 → 3×3 核',s:()=> '二维高斯可分离：指数上是 x² + y² 相加，而 exp(a + b) = exp(a)·exp(b)，所以二维高斯 = 两个一维高斯的乘积。于是二维核 = 列向量 g × 行向量 gᵀ，九个数就是两两相乘；离中心越远的格子，乘出来的数越小。',
+     f:()=>{const g=g1();return `g · gᵀ：\n${fmt(g[2],3)}² = <span class="f-light">${fmt(g[2]*g[2],3)}</span>　${fmt(g[2],3)}×${fmt(g[1],3)} = <span class="f-glass">${fmt(g[2]*g[1],3)}</span>　${fmt(g[1],3)}² = ${fmt(g[1]*g[1],3)}`;}},
+  8:{t:'九个数之和 = 1：均匀处不变，突变处抹平',s:()=> {const st=stat();return `九个数加起来正好是 ${fmt(st.t,3)}。权重和为 1 的对称核，在亮度均匀或线性变化的区域不改变像素值，只在突变处（噪声、边缘）才起「抹平」作用——高斯模糊既能去噪、又会让边缘变软，原因就在这里。再把 σ 拉大拉小：核大小固定 3×3 时，σ 小到 0.5 几乎只剩中心（接近原样复制），σ 大到 3 九个数趋近相等（接近均值核）。`;},
+     f:()=>{const st=stat();return `九个数之和 = <span class="f-light">${fmt(st.t,3)}</span>\n最大 / 最小 = ${fmt(st.mx/st.mn,1)} 倍　（σ = ${fmt(S.sigma,1)}；均值核是 1.0 倍）`;}},
+  9:{t:'讲解结束',s:()=> '下面七张图卡把每个话题展开：σ 与模糊强弱、核该取多大、二维圆丘、可分离两遍算、手算四步、高斯核 vs 均值核、噪声为什么像钟。',f:null},
+};
+
+function applyLayers(){
+  const idle=step===0;
+  layers.forEach(g=>{
+    const n=+g.dataset.step;
+    let on=idle||n<=step;
+    if(g.id==='g-win') on=on||cWin.checked;
+    g.classList.toggle('on',!!on);
+    g.classList.toggle('now',!idle&&n===step);
+  });
+  svg.classList.toggle('walking',!idle);
+}
+
+function updateStepsUI(){
+  stepCount.textContent=step===0?'完整图':step===9?'讲解结束':`第 ${step} / 8 步`;
+  [...steps.querySelectorAll('.step')].forEach(b=>{const n=+b.dataset.i;b.classList.toggle('done',n<step);b.classList.toggle('now',n===step);b.setAttribute('aria-current',n===step?'step':'false');});
+  const st=STEPS[step];
+  stepTitle.textContent=st.t; stepText.textContent=st.s();
+  stepFormula.hidden=!st.f; if(st.f) stepFormula.innerHTML=st.f();
+  stepBody.classList.remove('in'); void stepBody.offsetWidth; stepBody.classList.add('in');
+}
+
+function setStep(i){
+  i=clamp(i,0,9);
+  // 第 4 / 5 步会自动打开对应开关；离开时还原成用户原来的选择（用户在步骤内手动拨过就不还原）
+  if(step===4&&i!==4&&autoNorm!==null){cNorm.checked=autoNorm;autoNorm=null;}
+  if(step===5&&i!==5&&autoWin!==null){cWin.checked=autoWin;autoWin=null;}
+  if(i===4&&step!==4){autoNorm=cNorm.checked;cNorm.checked=true;}
+  if(i===5&&step!==5){autoWin=cWin.checked;cWin.checked=true;}
+  step=i;
+  if(step>=1) dismissHint();
+  applyLayers(); updateStepsUI(); render();
+}
+
+// ---------- 自动播放 ----------
+function stop(){clearInterval(timer);timer=null;bPlay.textContent='播放讲解';}
+function play(){
+  if(timer){stop();return;}
+  if(step>=8) setStep(0);
+  if(step===0) setStep(1);
+  bPlay.textContent='暂停';
+  timer=setInterval(()=>{if(step>=8){stop();return;}setStep(step+1);},9000);
+}
+
+// ---------- 参数动画 ----------
+function cancel(){cancelAnimationFrame(raf);clearTimeout(done);}
+function tween(apply,ms){
+  cancel();
+  if(reduce) ms=0;
+  const st=performance.now(),ease=x=>1-Math.pow(1-x,3);
+  const finish=()=>{cancel();apply(1);render();syncSliders();};
+  const tick=now=>{const p=ms?clamp((now-st)/ms,0,1):1;apply(ease(p));render();syncSliders();if(p<1)raf=requestAnimationFrame(tick);};
+  raf=requestAnimationFrame(tick);
+  if(ms) done=setTimeout(finish,ms+80);
+}
+function animateTo(t,ms=700){          // 参数从当前值平滑过渡到目标值（保留 1 位小数，和滑块步长一致）
+  const from={...S};
+  tween(e=>{for(const k in t)S[k]=Math.round((from[k]+(t[k]-from[k])*e)*10)/10;},ms);
+}
+function syncSliders(){sSigma.value=S.sigma.toFixed(1);sDist.value=S.d.toFixed(1);}
+
+// ---------- 事件 ----------
+sSigma.addEventListener('input',()=>{cancel();S.sigma=+sSigma.value;render();});
+sDist.addEventListener('input',()=>{cancel();S.d=+sDist.value;dismissHint();render();});
+cNorm.addEventListener('change',()=>{if(step===4)autoNorm=null;render();});
+cWin.addEventListener('change',()=>{if(step===5)autoWin=null;applyLayers();});
+
+document.querySelectorAll('#presets [data-preset]').forEach(b=>b.addEventListener('click',()=>{
+  const p=b.dataset.preset;
+  if(p==='doc') animateTo({sigma:1,d:2});
+  else if(p==='s2') animateTo({sigma:2,d:2});
+  else if(p==='small') animateTo({sigma:0.5,d:1});
+  else if(p==='big') animateTo({sigma:3,d:2});
+  else{stop();cNorm.checked=false;cWin.checked=false;autoNorm=autoWin=null;animateTo({...DEF});setStep(0);}
+}));
+
+steps.addEventListener('click',e=>{const b=e.target.closest('.step');if(!b)return;stop();setStep(+b.dataset.i);});
+bPlay.addEventListener('click',play);
+bNext.addEventListener('click',()=>{stop();setStep(step+1);});
+bPrev.addEventListener('click',()=>{stop();setStep(step===9?8:step-1);});
+bReset.addEventListener('click',()=>{stop();cNorm.checked=false;cWin.checked=false;autoNorm=autoWin=null;animateTo({...DEF});setStep(0);});
+
+// 拖动 / 键盘操作探针
+let dragging=false;
+const toSvg=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());};
+probeHit.addEventListener('pointerdown',e=>{dragging=true;try{probeHit.setPointerCapture(e.pointerId);}catch(_){/* 合成事件没有真实指针 id，忽略 */}svg.classList.add('grabbing');stop();cancel();dismissHint();e.preventDefault();});
+probeHit.addEventListener('pointermove',e=>{if(!dragging)return;const p=toSvg(e);S.d=Math.round(clamp((p.x-L.cx)/L.unit,0,5)*10)/10;render();syncSliders();});
+const endDrag=()=>{dragging=false;svg.classList.remove('grabbing');};
+probeHit.addEventListener('pointerup',endDrag); probeHit.addEventListener('pointercancel',endDrag);
+probeHit.addEventListener('keydown',e=>{
+  let d=0;
+  if(e.key==='ArrowRight'||e.key==='ArrowUp') d=e.shiftKey?0.5:0.1;
+  else if(e.key==='ArrowLeft'||e.key==='ArrowDown') d=e.shiftKey?-0.5:-0.1;
+  else if(e.key==='Home') S.d=0;
+  else if(e.key==='End') S.d=5;
+  else return;
+  if(d) S.d=Math.round(clamp(S.d+d,0,5)*10)/10;
+  e.preventDefault(); stop(); cancel(); dismissHint(); render(); syncSliders();
+});
+function dismissHint(){if(!hint.classList.contains('show'))return;hint.classList.remove('show');render();}   // 提示消失后把被它挡住的刻度还回来
+
+// ---------- 启动 ----------
+render(); syncSliders(); setStep(0);
+layers.forEach(g=>g.classList.remove('on'));
+setTimeout(()=>{applyLayers();hint.classList.toggle('show',!reduce);render();},120);   // 提示出现后让出它下面的刻度
+})();
+</script>
+<script>
+
+/* ===== m4 ===== */
+(function(){try{
+// m4：σ 越大，模糊越强——真算的小图 + 沿一行的剖面
+(function(){
+  'use strict';
+  const {gauss,blur,ksizeFor,mulberry32,gray,el,set,$,fmt,clamp,reduce}=window.GD4;
+
+  /* ================= 测试图：40×25，竖直阶跃边 + 1 像素细线 + 小亮点 + 轻微随机噪声 ================= */
+  const W=40,H=25,EDGE=13,DARK=60,BRIGHT=150,NOISE=12,SEED=20261223;   // 第 EDGE 列起是亮的一侧；噪声幅度约 ±NOISE
+  const LINE={y:18,x0:22,x1:36,v:235},DOT={x:6,y:6,size:2,v:235};      // 细线：第 y 行、x0～x1 列；亮点：左上角 (x, y) 的 size×size 小块
+  const rnd=mulberry32(SEED),IMG=[];
+  let maxNoise=0;
+  for(let y=0;y<H;y++){
+    const row=[];
+    for(let x=0;x<W;x++){
+      let v=x<EDGE?DARK:BRIGHT;
+      if(y===LINE.y&&x>=LINE.x0&&x<=LINE.x1)v=LINE.v;
+      if(x>=DOT.x&&x<DOT.x+DOT.size&&y>=DOT.y&&y<DOT.y+DOT.size)v=DOT.v;
+      const n=Math.round((rnd()-.5)*2*NOISE);
+      maxNoise=Math.max(maxNoise,Math.abs(n));
+      row.push(clamp(v+n,0,255));
+    }
+    IMG.push(row);
+  }
+  const SIG=[1,2,3],KS=SIG.map(ksizeFor),RES=SIG.map((s,i)=>blur(IMG,KS[i],s)),W2=SIG.map(s=>gauss(2,s));
+  const ALL=[IMG].concat(RES);                                          // 四幅图的像素：原图 + σ = 1 / 2 / 3（都是真算）
+
+  // 两侧底色（避开细线和亮点后的中位数），用来定 10% / 90% 电平
+  function sideLevel(x0,x1){
+    const v=[];
+    for(let y=0;y<H;y++)for(let x=x0;x<x1;x++){
+      const line=y===LINE.y,dot=x>=DOT.x&&x<DOT.x+DOT.size&&y>=DOT.y&&y<DOT.y+DOT.size;
+      if(!line&&!dot)v.push(IMG[y][x]);
+    }
+    v.sort((a,b)=>a-b);
+    return (v[v.length>>1]+v[(v.length-1)>>1])/2;
+  }
+  const LO=sideLevel(0,10),HI=sideLevel(30,W),L10=LO+.1*(HI-LO),L90=LO+.9*(HI-LO);
+
+  /* ================= 几何 ================= */
+  const CELL=5.2,PX=[18,250,482,714],PT=52;                             // 四联图：格子边长、各自的左边、上边
+  const CX0=64,CX1=922,CY0=262,CY1=392;                                 // 剖面图绘图区
+  const PITCH=(CX1-CX0)/W;
+  const px2x=c=>CX0+(c+.5)*PITCH,v2y=v=>CY1-clamp(v,0,255)/255*(CY1-CY0);
+  const ROWS={mid:12,line:LINE.y,dot:DOT.y};                            // 三种剖面各取哪一行
+  let sel='mid';
+
+  /* ================= 剖面里的量 ================= */
+  // 沿剖面向右（从 from 起）找第一次升过 lvl 的位置，线性插值到小数像素；找不到返回 NaN
+  function crossUp(p,lvl,from){
+    for(let x=Math.max(1,from);x<W;x++)if(p[x-1]<lvl&&p[x]>=lvl)return x-1+(lvl-p[x-1])/(p[x]-p[x-1]);
+    return NaN;
+  }
+  // 向左找第一次落破 lvl 的位置
+  function crossDown(p,lvl,from){
+    for(let x=Math.min(W-2,from);x>=0;x--)if(p[x+1]>=lvl&&p[x]<lvl)return x+(lvl-p[x])/(p[x+1]-p[x]);
+    return NaN;
+  }
+  // 过渡带：从 50% 穿越点向两侧找 10% 和 90% 穿越点
+  function band(p){
+    const x50=crossUp(p,(LO+HI)/2,0);
+    if(!(x50>=0))return {w:NaN,x10:NaN,x90:NaN};
+    const x10=crossDown(p,L10,Math.floor(x50)),x90=crossUp(p,L90,Math.ceil(x50));
+    return {w:x90-x10,x10,x90};
+  }
+  const path=p=>p.map((v,x)=>(x?'L':'M')+px2x(x).toFixed(1)+' '+v2y(v).toFixed(1)).join('');
+
+  /* ================= 一次性建好的静态部分 ================= */
+  // 像素格
+  const gP=$('m4-panels');
+  for(let i=0;i<4;i++){
+    const g=el('g',null,gP);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+      el('rect',{x:(PX[i]+x*CELL).toFixed(1),y:(PT+y*CELL).toFixed(1),width:CELL,height:CELL,class:'m4-cell',fill:gray(ALL[i][y][x])},g);
+  }
+  const rowLines=PX.map(x=>el('line',{x1:x-5,x2:x+W*CELL+5,class:'m4-rowline'},$('m4-rowlines')));
+  // 标题与说明
+  [1,2,3].forEach((s,i)=>{
+    $('m4-t'+s).textContent=`σ = ${s} · ksize ${KS[i]}×${KS[i]}`;
+    $('m4-s'+s).textContent=`离中心 2 像素处的权重：${fmt(W2[i],3)}`;
+  });
+  $('m4-s0').textContent=`${W}×${H} · 阶跃边 + 细线 + 亮点 + 噪声`;
+  $('m4-s0b').textContent=`噪声最大 ±${maxNoise} · 细线 1 像素高`;
+  $('m4-s1b').textContent='细线变淡，还能看见';
+  $('m4-s2b').textContent='细线很淡，边缘更软';
+  $('m4-s3b').textContent='细线基本消失，噪声被抹平';
+  // 图例
+  [['原图','0'],['σ = 1','1'],['σ = 2','2'],['σ = 3','3']].forEach(([txt,i])=>{
+    const x=600+ +i*82;
+    el('line',{x1:x,y1:233.5,x2:x+22,y2:233.5,class:'m4-c'+i+' m4-f'+i+' m4-leg'},$('m4-legend'));
+    el('text',{x:x+28,y:238,class:'lbl lbl-s'},$('m4-legend')).textContent=txt;
+  });
+  // 坐标轴刻度：亮度 0 / 一半 / 255，列 0 / 10 / 20 / 30
+  const gAx=$('m4-axes');
+  [0,Math.round(255/2),255].forEach(v=>{
+    const y=v2y(v).toFixed(1);
+    el('line',{x1:CX0-4,y1:y,x2:CX0,y2:y,class:'axis'},gAx);
+    el('text',{x:CX0-7,y:+y+4,'text-anchor':'end',class:'lbl lbl-s lbl-dim lbl-mono'},gAx).textContent=v;
+  });
+  [0,10,20,30].forEach(c=>{
+    const x=px2x(c-.5).toFixed(1);
+    el('line',{x1:x,y1:CY1,x2:x,y2:CY1+4,class:'axis'},gAx);
+    el('text',{x,y:CY1+19,'text-anchor':'middle',class:'lbl lbl-s lbl-dim lbl-mono'},gAx).textContent=c;
+  });
+  const ex=px2x(EDGE-.5).toFixed(1);                                    // 阶跃边落在第 EDGE−1 列与第 EDGE 列之间
+  set($('m4-edge'),{x1:ex,y1:CY0,x2:ex,y2:CY1});
+  set($('m4-edge-t'),{x:ex,y:CY0+13});
+
+  const curves=[0,1,2,3].map(i=>el('path',{class:'m4-c'+i},$('m4-curves')));
+  const gBand=$('m4-band'),gProbe=$('m4-probe'),read=$('m4-read'),playBtn=$('m4-play');
+  const rowChips={mid:$('m4-row-mid'),line:$('m4-row-line'),dot:$('m4-row-dot')};
+  let probeShown=false;                                                 // 探针曲线显示期间，读数归探针
+
+  /* ================= 渲染当前剖面 ================= */
+  function renderRow(){
+    const row=ROWS[sel],prof=ALL.map(a=>a[row]);
+    curves.forEach((p,i)=>p.setAttribute('d',path(prof[i])));
+    const ry=(PT+(row+.5)*CELL).toFixed(1);
+    rowLines.forEach(l=>set(l,{y1:ry,y2:ry}));
+    Object.keys(rowChips).forEach(n=>{const on=n===sel;rowChips[n].classList.toggle('on',on);rowChips[n].setAttribute('aria-pressed',on);});
+    gBand.replaceChildren();
+    let txt;
+    if(sel==='mid'){                                                    // 只在"中间一行"量过渡带：这一行除了边缘没有别的东西
+      const bs=prof.map(band),px=v=>isNaN(v)?'—':fmt(v,1)+' px';
+      [[L10,'10%'],[L90,'90%']].forEach(([lv,name])=>{
+        const y=v2y(lv).toFixed(1);
+        el('line',{x1:CX0,y1:y,x2:CX1,y2:y,class:'guide'},gBand);
+        el('text',{x:CX1-4,y:+y-4,'text-anchor':'end',class:'lbl lbl-s lbl-dim'},gBand).textContent=name;
+      });
+      for(let i=1;i<4;i++){
+        if(isNaN(bs[i].x10)||isNaN(bs[i].x90))continue;
+        [[bs[i].x10,L10],[bs[i].x90,L90]].forEach(([cx,lv])=>el('circle',{cx:px2x(cx).toFixed(1),cy:v2y(lv).toFixed(1),r:3.5,class:'m4-dot m4-f'+i},gBand));
+      }
+      txt=`过渡带（10% → 90%）：原图 ${px(bs[0].w)} → σ = 1：${px(bs[1].w)} → σ = 2：${px(bs[2].w)} → σ = 3：${px(bs[3].w)}（两侧底色 ${fmt(LO,0)} / ${fmt(HI,0)}）`;
+    }else if(sel==='line'){
+      const cx=(LINE.x0+LINE.x1)>>1;
+      txt=`细线正中间那一格（x = ${cx}）的亮度：原图 ${fmt(prof[0][cx],0)} → σ = 1：${fmt(prof[1][cx],0)} → σ = 2：${fmt(prof[2][cx],0)} → σ = 3：${fmt(prof[3][cx],0)}（底色 ${fmt(HI,0)}，高台越来越矮）`;
+    }else{
+      txt=`亮点那一格（x = ${DOT.x}，y = ${DOT.y}）的亮度：原图 ${fmt(prof[0][DOT.x],0)} → σ = 1：${fmt(prof[1][DOT.x],0)} → σ = 2：${fmt(prof[2][DOT.x],0)} → σ = 3：${fmt(prof[3][DOT.x],0)}（底色 ${fmt(LO,0)}，鼓包越来越矮）`;
+    }
+    if(!probeShown)read.textContent=txt;
+  }
+
+  /* ================= 探针：σ 连续变大时剖面怎样变平缓 ================= */
+  function drawProbe(s,op){
+    if(s==null||op<=0){gProbe.setAttribute('display','none');probeShown=false;return;}
+    const k=ksizeFor(s),prof=blur(IMG,k,s)[ROWS[sel]];
+    set(gProbe,{display:'',opacity:op.toFixed(2),d:path(prof)});
+    read.textContent=`σ = ${fmt(s,2)} · ksize ${k}×${k} · 离中心 2 像素处的权重 ${fmt(gauss(2,s),3)}`;
+    probeShown=true;
+  }
+
+  /* ================= 动画：一条一定会结束的时间线 ================= */
+  const A={raf:0,timer:0,t0:0,elapsed:0,running:false,paused:false,step:0};
+  const KEYS=[[0,.2],[300,.2],[1200,1],[1500,1],[2100,2],[2400,2],[3000,3],[3500,3]],TOTAL=3900;   // 时间(ms) → σ，在 1、2、3 各停一会儿
+  const smooth=p=>p<=0?0:p>=1?1:p*p*(3-2*p);
+  function sigmaAt(t){
+    for(let i=1;i<KEYS.length;i++)if(t<=KEYS[i][0]){const a=KEYS[i-1],b=KEYS[i];return a[1]+(b[1]-a[1])*smooth((t-a[0])/(b[0]-a[0]));}
+    return KEYS[KEYS.length-1][1];
+  }
+  const opAt=t=>clamp(Math.min(t/300,(TOTAL-t)/400),0,1);
+  function stop(){
+    cancelAnimationFrame(A.raf);
+    clearTimeout(A.timer);
+    A.raf=A.timer=0;
+    A.running=A.paused=false;
+    A.step=0;
+    playBtn.textContent=reduce?'下一步 σ':'播放';
+  }
+  function finish(){stop();drawProbe(null,0);renderRow();}
+  function tick(){
+    const t=A.elapsed+performance.now()-A.t0;
+    if(t>=TOTAL){finish();return;}
+    drawProbe(sigmaAt(t),opAt(t));
+    A.raf=requestAnimationFrame(tick);
+  }
+  function arm(){
+    A.t0=performance.now();
+    A.raf=requestAnimationFrame(tick);
+    A.timer=setTimeout(()=>{if(A.running&&!A.paused)finish();},TOTAL-A.elapsed+600);   // 兜底：标签页切走再回来也一定会结束
+  }
+  function play(){
+    if(reduce){                                                         // 减少动态效果：不播，每点一次把探针依次放到 σ = 1 / 2 / 3
+      const s=[1,2,3][A.step];
+      A.step++;
+      if(s===undefined){A.step=0;drawProbe(null,0);renderRow();return;}
+      drawProbe(s,1);
+      return;
+    }
+    if(A.running&&!A.paused){                                          // 正在播 → 暂停
+      A.elapsed+=performance.now()-A.t0;
+      A.paused=true;
+      cancelAnimationFrame(A.raf);
+      clearTimeout(A.timer);
+      A.raf=A.timer=0;
+      playBtn.textContent='继续';
+      return;
+    }
+    if(A.paused){A.paused=false;playBtn.textContent='暂停';arm();return;}
+    A.running=true;
+    A.elapsed=0;
+    playBtn.textContent='暂停';
+    arm();
+  }
+
+  /* ================= 事件 ================= */
+  Object.keys(rowChips).forEach(n=>rowChips[n].addEventListener('click',()=>{
+    stop();
+    drawProbe(null,0);
+    sel=n;
+    renderRow();
+  }));
+  playBtn.addEventListener('click',play);
+
+  /* ================= 启动 ================= */
+  playBtn.textContent=reduce?'下一步 σ':'播放';
+  renderRow();
+})();
+
+}catch(err){console.error('[m4] 图卡脚本出错',err);var c=document.getElementById('m4');if(c){var p=document.createElement('p');p.className='caption';p.style.color='#b91c1c';p.textContent='这个图卡的脚本出错了：'+(err&&err.message?err.message:err);c.appendChild(p);}}})();
+
+/* ===== m7 ===== */
+(function(){try{
+// m7：核该取多大——离中心超过 3σ，权重不到 1.1%
+// 峰值归一化的钟形曲线（横轴 ±6）+ 红色尾巴 + ±3σ 方括号 + 两张核热图 + ksize ↔ σ 小表。
+(function(){
+'use strict';
+const {gauss,kernel2d,ksizeFor,sigmaFor,el,set,$,fmt}=window.GD4;
+
+const X=x=>230+x*32, BASE=170, UH=108, Y=w=>BASE-w*UH;   // x ∈ [−6, 6] 映射到 38…422；权重 1 对应 y = 62
+const XMIN=-6,XMAX=6;
+const svg=$('m7-svg');
+let s=1;
+
+/* ---------- ① 曲线区：刻度、面积、红尾巴、曲线、方括号 ---------- */
+const gPlot=$('m7-plot');
+const gTicks=el('g',{},gPlot);
+for(let t=XMIN;t<=XMAX;t++){
+  el('line',{x1:X(t).toFixed(1),y1:BASE,x2:X(t).toFixed(1),y2:BASE+5,class:'m7-tick'},gTicks);
+  if(t%2===0) el('text',{x:X(t),y:188,'text-anchor':'middle',class:'lbl lbl-s lbl-mono lbl-dim'},gTicks).textContent=String(t).replace('-','\u2212');
+}
+const area=el('path',{class:'m7-area'},gPlot);
+const tailL=el('path',{class:'m7-tail'},gPlot), tailR=el('path',{class:'m7-tail'},gPlot);
+const curve=el('path',{class:'m7-curve'},gPlot);
+const dot3L=el('circle',{r:3,class:'m7-dot3'},gPlot), dot3R=el('circle',{r:3,class:'m7-dot3'},gPlot);   // ±3σ 边界在曲线上的点
+const pctL=el('text',{class:'lbl lbl-s lbl-mono lbl-acc'},gPlot), pctR=el('text',{class:'lbl lbl-s lbl-mono lbl-acc'},gPlot);   // 边界处只剩 1.1%
+const bracket=el('path',{class:'m7-bracket'},gPlot);
+const brLbl=el('text',{x:230,y:216,'text-anchor':'middle',class:'lbl lbl-s lbl-mono lbl-acc'},gPlot);
+
+/* ---------- ② 两张核热图（固定例子：7×7 / σ=1 与 13×13 / σ=2） ---------- */
+function heat(id,x0,k,sig,cell){
+  const g=$(id),K=kernel2d(k,sig);
+  let mx=0;K.forEach(r=>r.forEach(v=>{if(v>mx)mx=v;}));
+  for(let y=0;y<k;y++)for(let x=0;x<k;x++)
+    el('rect',{x:(x0+x*cell).toFixed(2),y:(252+y*cell).toFixed(2),width:(cell-1.2).toFixed(2),height:(cell-1.2).toFixed(2),rx:1.5,class:'m7-cell','fill-opacity':(K[y][x]/mx*0.95).toFixed(3)},g);
+}
+heat('m7-h7',24,7,1,18);
+heat('m7-h13',162,13,2,126/13);
+
+/* ---------- ③ ksize ↔ σ 小表（高亮当前 σ 的 ksize） ---------- */
+const KS=[3,5,7,9,11,13],CX=i=>102+i*56;
+const gTab=$('m7-tab');
+const hl=el('rect',{class:'m7-hl',x:0,y:414,width:52,height:40,rx:6},gTab);
+const tv1=KS.map((k,i)=>el('text',{x:CX(i),y:430,class:'m7-tabval'},gTab));
+const tv2=KS.map((k,i)=>el('text',{x:CX(i),y:452,class:'m7-tabval'},gTab));
+
+/* ---------- 渲染 ---------- */
+function render(){
+  const t3=3*s, span3=Math.min(XMAX,t3), over=t3>XMAX+1e-9, ks=ksizeFor(s);
+  // 曲线与面积
+  let dp='';
+  for(let i=0;i<=240;i++){const x=XMIN+i*0.05;dp+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(gauss(x,s)).toFixed(1);}
+  curve.setAttribute('d',dp);
+  area.setAttribute('d',`M${X(XMIN)} ${BASE}${dp.replace(/^M/,'L')}L${X(XMAX)} ${BASE}Z`);
+  // 红尾巴：|x| > 3σ 的部分（3σ 超出画面就没有了）
+  const seg=(a,b)=>{let p=`M${X(a).toFixed(1)} ${BASE}`;for(let x=a;x<=b+1e-9;x+=0.05)p+=`L${X(x).toFixed(1)} ${Y(gauss(x,s)).toFixed(1)}`;return p+`L${X(b).toFixed(1)} ${BASE}Z`;};
+  tailL.setAttribute('d',over?'':seg(XMIN,-span3));
+  tailR.setAttribute('d',over?'':seg(span3,XMAX));
+  // ±3σ 边界：曲线上打两个红点，旁边标 1.1%（尾巴实在太小，红色填充只剩贴地的一条缝）
+  const x3r=X(span3),x3l=X(-span3),y3=Y(gauss(span3,s));
+  [dot3L,dot3R,pctL,pctR].forEach(e=>e.setAttribute('display',over?'none':''));
+  if(!over){
+    set(dot3R,{cx:x3r.toFixed(1),cy:y3.toFixed(1)}); set(dot3L,{cx:x3l.toFixed(1),cy:y3.toFixed(1)});
+    const pr=x3r<=386,pl=x3l>=54;
+    set(pctR,{x:(pr?x3r+7:x3r-7).toFixed(1),y:164,'text-anchor':pr?'start':'end'}); pctR.textContent='1.1%';
+    set(pctL,{x:(pl?x3l-7:x3l+7).toFixed(1),y:164,'text-anchor':pl?'end':'start'}); pctL.textContent='1.1%';
+  }
+  // 方括号：±3σ（截到画面内）
+  const x1=X(-span3),x2=X(span3);
+  bracket.setAttribute('d',`M${x1.toFixed(1)} 193V199H${x2.toFixed(1)}V193`);
+  brLbl.textContent=over
+    ?`3σ = ${fmt(t3,1)}：尾巴已出画面（画到 ±6）→ ksize ≈ 6σ+1 = ${ks}`
+    :`±3σ → ksize ≈ 6×${s}+1 = ${fmt(6*s+1,1)} → 取奇数 ${ks}`;
+  // 小表：高亮当前 ksize 那一列
+  const idx=KS.indexOf(ks);
+  if(idx>=0){set(hl,{x:CX(idx)-28});hl.removeAttribute('display');}else hl.setAttribute('display','none');
+  KS.forEach((k,i)=>{
+    tv1[i].textContent=k; tv1[i].setAttribute('class','m7-tabval'+(i===idx?' on':''));
+    tv2[i].textContent=fmt(sigmaFor(k),1); tv2[i].setAttribute('class','m7-tabval'+(i===idx?' on':''));
+  });
+  svg.setAttribute('aria-label',`峰值归一化的钟形曲线（σ = ${s}，横轴 −6 到 6）：x 超过 ±${fmt(t3,1)} 的尾巴用红色标出，那里权重不到 1.1%；横轴下方用红色方括号标出 ±3σ 的窗口，ksize ≈ 6σ+1 = ${ks}。下方是 7×7 与 13×13 两张核热图，以及 ksize 到 σ 的小表，当前 ksize 所在列高亮`);
+}
+
+/* ---------- 事件 ---------- */
+const chips=[...document.querySelectorAll('#m7 .m7-s')];
+chips.forEach(b=>b.addEventListener('click',()=>{
+  s=+b.dataset.s;
+  chips.forEach(c=>{const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on));});
+  render();
+}));
+
+/* ---------- 启动 ---------- */
+render();
+})();
+
+}catch(err){console.error('[m7] 图卡脚本出错',err);var c=document.getElementById('m7');if(c){var p=document.createElement('p');p.className='caption';p.style.color='#b91c1c';p.textContent='这个图卡的脚本出错了：'+(err&&err.message?err.message:err);c.appendChild(p);}}})();
+
+/* ===== m1 ===== */
+(function(){try{
+// m1：二维高斯是一座圆丘
+// z = exp(−(x²+y²)/2σ²) 画成等轴测线框；沿 y = 0（琥珀）或 x = 0（青玻璃）切开，都是同一条钟形曲线。
+(function(){
+'use strict';
+const {NS,$,clamp,fmt,gauss,el,set,reduce}=window.GD4;
+
+/* ---------- 等轴测投影 ----------
+   屏幕坐标：sx = CX + (y − x)·A，sy = CY + (x + y)·B − z·C。
+   地面上的 x 轴指向左下、y 轴指向右下，z 轴向上；高度 0~1 单独放大（否则丘只有十几像素高）。
+   从这个方向看，(x + y) 越大越靠近观察者，面和线段按 (x + y) 从远到近画就能正确遮挡。 */
+const S=21.5, A=0.866*S, B=0.5*S, C=88, CX=220, CY=168;
+const R=4, H=0.5, N=Math.round(2*R/H);              // x,y ∈ [−4,4]，步长 0.5 → 16 格、17 条线
+const MID=N/2;                                        // 下标 8 对应坐标 0
+const coord=i=>-R+i*H;
+const P=(x,y,z)=>[CX+(y-x)*A, CY+(x+y)*B-z*C];
+const f1=v=>v.toFixed(1), f2=v=>v.toFixed(2);
+const LN=(p,q)=>({x1:f1(p[0]),y1:f1(p[1]),x2:f1(q[0]),y2:f1(q[1])});
+const PT=a=>a.map(p=>f1(p[0])+','+f1(p[1])).join(' ');
+const G0=gauss(1,1);                                  // exp(−0.5)：x = ±σ 处的高度，恒为 0.607
+
+const svg=$('m1-svg');
+const gBase=el('g',null,svg), gHill=el('g',null,svg), gMark=el('g',null,svg), gStrip=el('g',null,svg);
+const text=(a,p)=>el('text',a,p);
+
+const st={s:1,cx:true,cy:false};                      // σ、是否沿 x 切、是否沿 y 切
+let rise=reduce?1:0;                                  // 入场动画：丘从地面长起来（减少动态效果时直接 = 1）
+
+/* ---------- 底座、坐标轴、z 轴 ---------- */
+(function(){
+  text({x:14,y:24,class:'lbl lbl-mono lbl-light'},gBase).textContent='z = exp(−(x² + y²)/2σ²)';
+  text({x:426,y:24,class:'lbl lbl-s lbl-dim','text-anchor':'end'},gBase).textContent='峰值恒为 1，与 σ 无关';
+  el('polygon',{points:PT([P(R,-R,0),P(R,R,0),P(-R,R,0),P(-R,-R,0)]),class:'m1-base'},gBase);
+  for(let i=-3;i<=3;i++){
+    if(!i) continue;
+    el('line',{...LN(P(i,-R,0),P(i,R,0)),class:'m1-bgrid'},gBase);
+    el('line',{...LN(P(-R,i,0),P(R,i,0)),class:'m1-bgrid'},gBase);
+  }
+  // 地面上的 x 轴（y = 0）与 y 轴（x = 0），正方向带箭头
+  let p=P(-R,0,0),q=P(R,0,0);
+  el('line',{...LN(p,q),class:'axis','marker-end':'url(#m1-arrow)'},gBase);
+  text({x:f1(q[0]-14),y:f1(q[1]+16),class:'lbl lbl-dim','text-anchor':'middle'},gBase).textContent='x';
+  p=P(0,-R,0); q=P(0,R,0);
+  el('line',{...LN(p,q),class:'axis','marker-end':'url(#m1-arrow)'},gBase);
+  text({x:f1(q[0]+14),y:f1(q[1]+16),class:'lbl lbl-dim','text-anchor':'middle'},gBase).textContent='y';
+  // z 轴立在左角 (4, −4)，刻度 0 / 0.5 / 1
+  p=P(R,-R,0); q=P(R,-R,1.06);
+  el('line',{...LN(p,q),class:'axis','marker-end':'url(#m1-arrow)'},gBase);
+  [[0,0],[0.5,1],[1,2]].forEach(([t,lab])=>{
+    const y=P(R,-R,t)[1];
+    el('line',{x1:f1(p[0]-5),y1:f1(y),x2:f1(p[0]+5),y2:f1(y),class:'axis'},gBase);
+    text({x:f1(p[0]-9),y:f1(y+4),class:'lbl lbl-mono lbl-s '+(t===1?'lbl-light':'lbl-dim'),'text-anchor':'end'},gBase).textContent=fmt(t,t===0.5?1:0);
+  });
+  text({x:f1(p[0]),y:f1(q[1]-6),class:'lbl lbl-dim','text-anchor':'middle'},gBase).textContent='z';
+  // 峰值参考线：从 z 轴的 1 水平画到丘顶正上方
+  const top=P(0,0,1);
+  el('line',{x1:f1(p[0]+5),y1:f1(top[1]),x2:f1(top[0]),y2:f1(top[1]),class:'guide'},gBase);
+})();
+
+/* ---------- 丘：面 + 线段，按远近排好一次，之后只改坐标 ----------
+   排序键 = x + y（越大越近）。面用中心值；线段用中点值再加 0.6，
+   保证每条线段都画在它两侧相邻的面之后（线总在面上），而更近的面仍能盖住更远的线。 */
+const Z=Array.from({length:N+1},()=>new Array(N+1).fill(0));
+const items=[], cutX=[], cutY=[], glowX=[], glowY=[];
+for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const e=el('polygon',{class:'m1-face'},gHill);
+  items.push({kind:0,i,j,key:coord(i)+coord(j)+0.5,e});
+}
+for(let j=0;j<=N;j++)for(let i=0;i<N;i++)
+  items.push({kind:1,dir:0,i,j,key:coord(i)+coord(j)+0.85,e:el('line',{class:'m1-wire'},gHill)});
+for(let i=0;i<=N;i++)for(let j=0;j<N;j++)
+  items.push({kind:1,dir:1,i,j,key:coord(i)+coord(j)+0.85,e:el('line',{class:'m1-wire'},gHill)});
+for(let i=0;i<N;i++){          // y = 0 这一行：沿 x 的切线（琥珀），底下垫一层柔光
+  const g=el('line',{class:'m1-glow m1-x m1-fade'},gHill), c=el('line',{class:'m1-cut m1-x m1-fade'},gHill);
+  glowX.push(g); cutX.push(c);
+  items.push({kind:1,dir:0,i,j:MID,key:coord(i)+0.849,e:g});
+  items.push({kind:1,dir:0,i,j:MID,key:coord(i)+0.851,e:c});
+}
+for(let j=0;j<N;j++){          // x = 0 这一列：沿 y 的切线（青玻璃）
+  const g=el('line',{class:'m1-glow m1-y m1-fade'},gHill), c=el('line',{class:'m1-cut m1-y m1-fade'},gHill);
+  glowY.push(g); cutY.push(c);
+  items.push({kind:1,dir:1,i:MID,j,key:coord(j)+0.849,e:g});
+  items.push({kind:1,dir:1,i:MID,j,key:coord(j)+0.851,e:c});
+}
+items.sort((a,b)=>a.key-b.key).forEach(it=>gHill.appendChild(it.e));
+
+/* ---------- 标记：峰顶、x = ±σ 的两个点、"钟形" ---------- */
+const dPeak=el('circle',{r:4,class:'m1-peak'},gMark);
+const vNear=el('line',{class:'m1-drop m1-fade'},gMark), vFar=el('line',{class:'m1-drop m1-fade'},gMark);
+const gNear=el('circle',{r:2.5,class:'m1-gdot m1-fade'},gMark), gFar=el('circle',{r:2.5,class:'m1-gdot m1-fade'},gMark);
+const dFar=el('circle',{r:4.5,class:'m1-far m1-fade'},gMark), dNear=el('circle',{r:4.5,class:'m1-near m1-fade'},gMark);
+const bellX=text({class:'lbl lbl-s lbl-light m1-fade'},gMark); bellX.textContent='钟形';
+const bellY=text({class:'lbl lbl-s lbl-glass m1-fade','text-anchor':'end'},gMark); bellY.textContent='钟形';
+
+/* ---------- 下方剖面：把切线放平了看 ---------- */
+const SY0=390, SY1=316, SX=x=>242+x*43;              // z = 0 / z = 1 的屏幕 y；x ∈ [−4,4] → 70…414
+const XS=[]; for(let x=-4;x<=4;x+=0.125) XS.push(x);
+let curveA,curveG,fillS,dotA,dotB,dropA,dropB,labA,labB,guideH,note,rdSig;
+(function(){
+  el('rect',{x:12,y:266,width:416,height:150,rx:10,class:'m1-frame'},gStrip);
+  text({x:24,y:284,class:'title'},gStrip).textContent='切面放平了看';
+  note=text({x:122,y:284,class:'lbl lbl-s lbl-glass'},gStrip);
+  text({x:418,y:282,class:'lbl lbl-s lbl-mono lbl-light','text-anchor':'end'},gStrip).textContent='峰值 = 1（中心）';
+  rdSig=text({x:418,y:298,class:'lbl lbl-s lbl-mono lbl-light','text-anchor':'end'},gStrip);
+  el('line',{x1:242,y1:390,x2:242,y2:319,class:'guide'},gStrip);        // x = 0 的参考线
+  el('line',{x1:70,y1:390,x2:418,y2:390,class:'axis','marker-end':'url(#m1-arrow)'},gStrip);
+  el('line',{x1:70,y1:390,x2:70,y2:312,class:'axis','marker-end':'url(#m1-arrow)'},gStrip);
+  [[-4,'−4'],[0,'0'],[4,'4']].forEach(([x,l])=>{
+    el('line',{x1:SX(x),y1:390,x2:SX(x),y2:395,class:'axis'},gStrip);
+    text({x:SX(x),y:406,class:'lbl lbl-mono lbl-s lbl-dim','text-anchor':'middle'},gStrip).textContent=l;
+  });
+  text({x:424,y:394,class:'lbl lbl-dim lbl-s'},gStrip).textContent='x';
+  text({x:78,y:314,class:'lbl lbl-dim lbl-s'},gStrip).textContent='z';
+  const yg=SY0-(SY0-SY1)*G0;                                           // 0.607 的高度位置
+  [[1,SY1],[0,SY0]].forEach(([z,y])=>{
+    el('line',{x1:65,y1:y,x2:70,y2:y,class:'axis'},gStrip);
+    text({x:60,y:y+4,class:'lbl lbl-mono lbl-s '+(z?'lbl-light':'lbl-dim'),'text-anchor':'end'},gStrip).textContent=fmt(z,0);
+  });
+  el('line',{x1:65,y1:yg,x2:70,y2:yg,class:'axis'},gStrip);
+  text({x:60,y:yg+4,class:'lbl lbl-mono lbl-s lbl-light','text-anchor':'end'},gStrip).textContent=fmt(G0,3);
+  fillS=el('path',{class:'m1-sfill'},gStrip);
+  guideH=el('line',{class:'m1-guide m1-fade'},gStrip);
+  curveA=el('path',{class:'m1-curve m1-cx m1-fade'},gStrip);           // 沿 x 切开（y = 0）：琥珀实线
+  curveG=el('path',{class:'m1-curve m1-cy m1-fade'},gStrip);           // 沿 y 切开（x = 0）：青玻璃虚线
+  dropA=el('line',{class:'m1-guide m1-fade'},gStrip); dropB=el('line',{class:'m1-guide m1-fade'},gStrip);
+  dotA=el('circle',{r:4,class:'m1-sdot m1-fade'},gStrip); dotB=el('circle',{r:4,class:'m1-sdot m1-fade'},gStrip);
+  el('circle',{cx:242,cy:SY1,r:3,class:'m1-peak'},gStrip);
+  labA=text({y:406,class:'lbl lbl-mono lbl-s lbl-light m1-fade','text-anchor':'middle'},gStrip); labA.textContent='−σ';
+  labB=text({y:406,class:'lbl lbl-mono lbl-s lbl-light m1-fade','text-anchor':'middle'},gStrip); labB.textContent='+σ';
+})();
+
+/* ---------- 渲染 ---------- */
+function render(){
+  const s=st.s, r=rise;
+  for(let j=0;j<=N;j++){const gy=gauss(coord(j),s);for(let i=0;i<=N;i++) Z[j][i]=gauss(coord(i),s)*gy*r;}
+  for(const it of items){
+    const {i,j,dir}=it;
+    if(!it.kind){                                      // 面：琥珀透明度随高度增加
+      it.e.setAttribute('points',PT([P(coord(i),coord(j),Z[j][i]),P(coord(i+1),coord(j),Z[j][i+1]),P(coord(i+1),coord(j+1),Z[j+1][i+1]),P(coord(i),coord(j+1),Z[j+1][i])]));
+      it.e.setAttribute('fill-opacity',f2(0.06+0.11*(Z[j][i]+Z[j][i+1]+Z[j+1][i+1]+Z[j+1][i])));
+    }else{                                             // 线段：dir 0 沿 x，dir 1 沿 y
+      const z1=Z[j][i], z2=dir?Z[j+1][i]:Z[j][i+1];
+      set(it.e,dir?LN(P(coord(i),coord(j),z1),P(coord(i),coord(j+1),z2)):LN(P(coord(i),coord(j),z1),P(coord(i+1),coord(j),z2)));
+      if(it.kind===1) it.e.setAttribute('stroke-opacity',f2(0.3+0.3*(z1+z2)));
+    }
+  }
+  // 标记：峰顶、x = ±σ（前面的实心、背面的空心）及其在地面上的投影
+  const g0=G0*r, dn=P(s,0,g0), df=P(-s,0,g0), gn=P(s,0,0), gf=P(-s,0,0), pk=P(0,0,r);
+  set(dNear,{cx:f1(dn[0]),cy:f1(dn[1])}); set(dFar,{cx:f1(df[0]),cy:f1(df[1])});
+  set(gNear,{cx:f1(gn[0]),cy:f1(gn[1])}); set(gFar,{cx:f1(gf[0]),cy:f1(gf[1])});
+  set(vNear,LN(dn,gn)); set(vFar,LN(df,gf));
+  set(dPeak,{cx:f1(pk[0]),cy:f1(pk[1])});
+  const ex=P(-R,0,Z[MID][0]), ey=P(0,-R,Z[0][MID]);  // "钟形"贴在两条切线的远端外侧
+  set(bellX,{x:f1(ex[0]+10),y:f1(ex[1]-6)});
+  set(bellY,{x:f1(ey[0]-10),y:f1(ey[1]-6)});
+  // 剖面曲线
+  let d='';
+  for(const x of XS){const y=SY0-(SY0-SY1)*gauss(x,s)*r; d+=(d?'L':'M')+f1(SX(x))+' '+f1(y);}
+  curveA.setAttribute('d',d); curveG.setAttribute('d',d);
+  fillS.setAttribute('d',d+'L414 390L70 390Z');
+  const ys=SY0-(SY0-SY1)*g0, xa=SX(-s), xb=SX(s);
+  set(dropA,{x1:f1(xa),y1:f1(ys),x2:f1(xa),y2:SY0}); set(dropB,{x1:f1(xb),y1:f1(ys),x2:f1(xb),y2:SY0});
+  set(dotA,{cx:f1(xa),cy:f1(ys)}); set(dotB,{cx:f1(xb),cy:f1(ys)});
+  set(guideH,{x1:70,y1:f1(ys),x2:f1(xb),y2:f1(ys)});
+  set(labA,{x:f1(xa)}); set(labB,{x:f1(xb)});
+  // 显隐
+  const on=st.cx||st.cy;
+  for(const e of [...glowX,...cutX,dNear,dFar,gNear,gFar,vNear,vFar,bellX]) e.style.opacity=st.cx?1:0;
+  for(const e of [...glowY,...cutY,bellY]) e.style.opacity=st.cy?1:0;
+  curveA.style.opacity=st.cx?1:0; curveG.style.opacity=st.cy?1:0;
+  for(const e of [dropA,dropB,dotA,dotB,labA,labB,guideH]) e.style.opacity=on?1:0;
+  const cls='lbl lbl-mono lbl-s '+(st.cx?'lbl-light':'lbl-glass')+' m1-fade';
+  labA.setAttribute('class',cls); labB.setAttribute('class',cls);
+  const col=st.cx?'var(--light)':'var(--glass)';
+  dotA.setAttribute('fill',col); dotB.setAttribute('fill',col);
+  const h=fmt(G0,3);
+  rdSig.textContent=st.cx&&st.cy?`x = ±σ 或 y = ±σ 处高度 = ${h}`:st.cx?`x = ±σ 处高度 = ${h}`:st.cy?`y = ±σ 处高度 = ${h}`:`x = ±σ 处高度 = ${h}`;
+  note.textContent=st.cx&&st.cy?'· 两条切线完全重合':st.cx?'· 沿 x 切开（y = 0）':st.cy?'· 沿 y 切开（x = 0）':'· 勾选下方的开关，把丘切开';
+  note.setAttribute('class','lbl lbl-s '+(st.cx&&st.cy?'lbl-glass':st.cx?'lbl-light':st.cy?'lbl-glass':'lbl-dim'));
+}
+
+/* ---------- 事件 ---------- */
+const sl=$('m1-sigma'), out=$('m1-oSigma'), cbX=$('m1-cx'), cbY=$('m1-cy');
+sl.addEventListener('input',()=>{st.s=+sl.value; out.textContent=fmt(st.s,1); render();});
+cbX.addEventListener('change',()=>{st.cx=cbX.checked; render();});
+cbY.addEventListener('change',()=>{st.cy=cbY.checked; render();});
+
+/* ---------- 启动 ---------- */
+out.textContent=fmt(st.s,1);
+render();
+if(!reduce){                                           // 入场：丘用 0.9 秒从地面长起来，必定结束
+  const t0=performance.now(), D=900;
+  const tick=now=>{
+    const p=clamp((now-t0)/D,0,1);
+    rise=1-Math.pow(1-p,3); render();
+    if(p<1) requestAnimationFrame(tick); else {rise=1; render();}
+  };
+  requestAnimationFrame(tick);
+}
+})();
+
+}catch(err){console.error('[m1] 图卡脚本出错',err);var c=document.getElementById('m1');if(c){var p=document.createElement('p');p.className='caption';p.style.color='#b91c1c';p.textContent='这个图卡的脚本出错了：'+(err&&err.message?err.message:err);c.appendChild(p);}}})();
+
+/* ===== m2 ===== */
+(function(){try{
+// m2：二维高斯可分离——先横后竖，k² → 2k
+(function(){
+  'use strict';
+  const {kernel1d,kernel2d,reflect,conv2d,gray,el,set,$,fmt,clamp,reduce}=window.GD4;
+
+  /* ================= 几何与参数 ================= */
+  const N=15, CELL=11, TOP=46, XS=[14,225,436], MID=7;     // 15×15 的图、格子边长、三幅图的左上角、中间行 / 列
+  const RX=648, RS=100, BX=808, BGAP=8;                     // 成本图：k×k 方阵的左上角与边长、两条核所在方框的左边、两根条的间距
+  const SX0=14, SW=587, SBASE=354, SMAX=28;                 // 一维核条形图：左端、总宽、基线、最高
+  const DIM=0.36;                                           // 还没算的面板先压暗到这个不透明度
+  const PRE={7:{k:7,s:1},13:{k:13,s:2}};                    // σ 按手册取：k=7 ↔ σ=1，k=13 ↔ σ=2（故意不用 sigmaFor）
+  let K=7;                                                  // 当前核大小
+
+  /* ================= 原图：深底 + 5×5 白方块 + 孤立亮点 ================= */
+  const IMG=[];
+  for(let y=0;y<N;y++){
+    const row=[];
+    for(let x=0;x<N;x++){let v=40;if(x>=5&&x<=9&&y>=5&&y<=9)v=230;if(x===12&&y===7)v=255;row.push(v);}
+    IMG.push(row);
+  }
+
+  /* ================= 两遍：横向 1×k、竖向 k×1（GD4.blur 内部就是这两步，边界 REFLECT_101） ================= */
+  function passH(img,k,s){
+    const H=img.length,W=img[0].length,r=(k-1)/2,w=kernel1d(k,s),out=[];
+    for(let y=0;y<H;y++){
+      const row=[];
+      for(let x=0;x<W;x++){let a=0;for(let i=-r;i<=r;i++)a+=w[i+r]*img[y][reflect(x+i,W)];row.push(a);}
+      out.push(row);
+    }
+    return out;
+  }
+  function passV(img,k,s){
+    const H=img.length,W=img[0].length,r=(k-1)/2,w=kernel1d(k,s),out=[];
+    for(let y=0;y<H;y++){
+      const row=[];
+      for(let x=0;x<W;x++){let a=0;for(let i=-r;i<=r;i++)a+=w[i+r]*img[reflect(y+i,H)][x];row.push(a);}
+      out.push(row);
+    }
+    return out;
+  }
+  let TMP=[],OUT=[],SUM=1;
+  function compute(){
+    const {k,s}=PRE[K],w=kernel1d(k,s);
+    SUM=w.reduce((a,b)=>a+b,0);
+    TMP=passH(IMG,k,s);
+    OUT=passV(TMP,k,s);
+  }
+  function maxDiff(a,b){
+    let m=0;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=Math.abs(a[y][x]-b[y][x]);if(d>m)m=d;}
+    return m;
+  }
+
+  /* ================= DOM ================= */
+  const hud=$('m2-hud'),playBtn=$('m2-play');
+  const t1=$('m2-t1'),t2=$('m2-t2'),c1=$('m2-c1'),c1b=$('m2-c1b'),c2=$('m2-c2'),c2b=$('m2-c2b');
+  const winH=$('m2-winH'),outH=$('m2-outH'),winV=$('m2-winV'),outV=$('m2-outV');
+  const stChips=[$('m2-st0'),$('m2-st1'),$('m2-st2')],kChips={7:$('m2-k7'),13:$('m2-k13')};
+
+  // 三幅图的像素格：每格一个 <rect>
+  const cells=[];
+  for(let p=0;p<3;p++){
+    const g=$('m2-p'+p),a=[];
+    for(let y=0;y<N;y++){
+      const row=[];
+      for(let x=0;x<N;x++)row.push(el('rect',{x:XS[p]+x*CELL,y:TOP+y*CELL,width:CELL,height:CELL,class:'m2-cell'},g));
+      a.push(row);
+    }
+    cells.push(a);
+  }
+  const setc=(p,x,y,v,op)=>{const e=cells[p][y][x];e.setAttribute('fill',gray(v));e.setAttribute('fill-opacity',op);};
+
+  // dH = 横向那一遍已经写完的列数，dV = 竖向那一遍已经写完的行数；没写到的格子先显示上一幅图的内容并压暗
+  function paint(dH,dV){
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      setc(0,x,y,IMG[y][x],1);
+      const h=x<dH;
+      setc(1,x,y,h?TMP[y][x]:IMG[y][x],h?1:DIM);
+      const v=y<dV;
+      setc(2,x,y,v?OUT[y][x]:h?TMP[y][x]:IMG[y][x],v?1:DIM);
+    }
+  }
+
+  // 成本图：k×k 方阵（左）、1×k 横条 + k×1 竖条（右）
+  let gh=null,gv=null;
+  function buildCost(k){
+    const g=$('m2-cost');
+    g.replaceChildren();
+    const p=RS/k,g2=el('g',{class:'m2-k2'},g);
+    gh=el('g',{class:'m2-kh'},g);
+    gv=el('g',{class:'m2-kv'},g);
+    const cell=(parent,x,y)=>el('rect',{x:(x+1).toFixed(2),y:(y+1).toFixed(2),width:(p-2).toFixed(2),height:(p-2).toFixed(2),class:'m2-kcell'},parent);
+    for(let y=0;y<k;y++)for(let x=0;x<k;x++)cell(g2,RX+x*p,TOP+y*p);
+    for(let x=0;x<k;x++)cell(gh,BX+x*p,TOP);
+    for(let y=0;y<k;y++)cell(gv,BX+RS-p,TOP+p+BGAP+y*p);
+    gh.setAttribute('opacity',1);
+    gv.setAttribute('opacity',1);
+  }
+
+  // 一维核条形图：条高 ∝ 权重，数字保留 3 位小数
+  function buildStrip(k,s){
+    const g=$('m2-strip');
+    g.replaceChildren();
+    const w=kernel1d(k,s),pitch=SW/k,max=Math.max.apply(null,w),bw=Math.min(pitch*.6,26);
+    el('line',{x1:SX0,y1:SBASE,x2:SX0+SW,y2:SBASE,class:'axis'},g);
+    w.forEach((v,i)=>{
+      const cx=SX0+(i+.5)*pitch,h=v/max*SMAX;
+      el('rect',{x:(cx-bw/2).toFixed(1),y:(SBASE-h).toFixed(1),width:bw.toFixed(1),height:h.toFixed(1),class:'m2-wbar'},g);
+      el('text',{x:cx.toFixed(1),y:SBASE+17,'text-anchor':'middle',class:'lbl lbl-s lbl-mono lbl-light'},g).textContent=fmt(v,3);
+    });
+  }
+
+  function updateNumbers(){
+    const {k,s}=PRE[K],r=(k-1)/2;
+    $('m2-diff').textContent=fmt(maxDiff(OUT,conv2d(IMG,kernel2d(k,s))),4);
+    $('m2-n2').textContent=`k² = ${k*k} 次`;
+    $('m2-nk').textContent=`2k = ${k} + ${k} = ${2*k} 次`;
+    $('m2-pct').textContent=`计算量只有直接法的 ${fmt(2*k/(k*k)*100,0)}%`;
+    $('m2-strip-t').textContent=`一维核 g（k = ${k}，σ = ${s}）：x 从 −${r} 到 +${r}，${k} 个权重加起来 = ${fmt(SUM,3)}`;
+  }
+
+  /* ================= 画面状态 ================= */
+  const cur={state:-1,dH:-1,dV:-1};                         // state：0 原图 / 1 只横向 / 2 横 + 竖；初值用哨兵，启动时才会触发第一次 paint + updateLabels
+  function updateLabels(){
+    t1.setAttribute('class','title '+(cur.dH>0?'m2-t-light':'m2-t-dim'));
+    t2.setAttribute('class','title '+(cur.dV>0?'m2-t-glass':'m2-t-dim'));
+    c1.textContent=cur.dH>0?'竖直边变软，亮点拉成横线':'（还没算，先暗着）';
+    c2.textContent=cur.dV>0?'水平边也变软，横线摊成圆斑':'（还没算，先暗着）';
+    c1b.textContent=`每个像素 ${K} 次乘加`;
+    c2b.textContent=`再 ${K} 次，合计 ${2*K} 次`;
+    stChips.forEach((b,i)=>{const on=i===cur.state;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  }
+  function hudText(w){
+    if(w){
+      const r=(K-1)/2,a=Math.max(0,w.c-r),b=Math.min(N-1,w.c+r);       // 窗口盖住的格子（出界的部分按 REFLECT_101 折回，这里只报图内的）
+      return w.axis==='h'
+        ?`第 ① 遍 · 横向：窗口盖住第 ${MID} 行第 ${a}～${b} 列，写入 (${w.c}, ${MID}) = ${fmt(TMP[MID][w.c],1)}`
+        :`第 ② 遍 · 竖向：窗口盖住第 ${MID} 列第 ${a}～${b} 行，写入 (${MID}, ${w.c}) = ${fmt(OUT[w.c][MID],1)}`;
+    }
+    if(cur.state===0)return '还没开始：三幅都是原图。点「播放」看两遍怎么扫，或用「跳到」直接切换';
+    if(cur.state===1)return `第 ① 遍完成：竖直边变软、亮点拉成横线 · 每个像素 ${K} 次乘加`;
+    return `两遍完成：每个像素 ${K} + ${K} = ${2*K} 次乘加（直接用 k×k 核要 ${K*K} 次）`;
+  }
+  // 扫描窗口：w = {axis:'h'|'v', c: 中心格, op: 不透明度}
+  function setWin(w){
+    if(!w||w.op<=0){[winH,outH,winV,outV].forEach(e=>e.setAttribute('display','none'));return;}
+    const r=(K-1)/2,a=Math.max(0,w.c-r),b=Math.min(N-1,w.c+r),n=(b-a+1)*CELL;
+    if(w.axis==='h'){
+      set(winH,{display:'',x:XS[0]+a*CELL-2,y:TOP+MID*CELL-2,width:n+4,height:CELL+4,opacity:w.op});
+      set(outH,{display:'',x:XS[1]+w.c*CELL+2.5,y:TOP+MID*CELL+2.5,width:CELL-5,height:CELL-5,opacity:w.op});
+      winV.setAttribute('display','none');
+      outV.setAttribute('display','none');
+    }else{
+      set(winV,{display:'',x:XS[1]+MID*CELL-2,y:TOP+a*CELL-2,width:CELL+4,height:n+4,opacity:w.op});
+      set(outV,{display:'',x:XS[2]+MID*CELL+2.5,y:TOP+w.c*CELL+2.5,width:CELL-5,height:CELL-5,opacity:w.op});
+      winH.setAttribute('display','none');
+      outH.setAttribute('display','none');
+    }
+  }
+  function show(v){
+    const state=v.state,dH=v.dH!==undefined?v.dH:(state>=1?N:0),dV=v.dV!==undefined?v.dV:(state>=2?N:0);
+    const changed=state!==cur.state||dH!==cur.dH||dV!==cur.dV;
+    cur.state=state;
+    cur.dH=dH;
+    cur.dV=dV;
+    if(changed){paint(dH,dV);updateLabels();}
+    setWin(v.win||null);
+    if(gh){gh.setAttribute('opacity',v.win?(v.win.axis==='h'?1:.3):1);gv.setAttribute('opacity',v.win?(v.win.axis==='v'?1:.3):1);}   // 成本图里高亮正在用的那条核
+    hud.textContent=hudText(v.win);
+  }
+
+  /* ================= 动画：一条一定会结束的时间线 ================= */
+  const A={raf:0,timer:0,t0:0,elapsed:0,running:false,paused:false};
+  const T0=700,T1=1650,T2=500,T3=1650,T4=150,TOTAL=T0+T1+T2+T3+T4;   // 停在原图 → 横向扫 15 格 → 停 → 竖向扫 15 格 → 收尾
+  const fade=p=>clamp(Math.min(p/.06,(1-p)/.06),0,1);
+  function viewAt(t){
+    if(t<T0)return {state:0};
+    if(t<T0+T1){const p=(t-T0)/T1,c=Math.min(N-1,Math.floor(p*N));return {state:0,dH:c+1,dV:0,win:{axis:'h',c,op:fade(p)}};}
+    if(t<T0+T1+T2)return {state:1};
+    if(t<T0+T1+T2+T3){const p=(t-T0-T1-T2)/T3,c=Math.min(N-1,Math.floor(p*N));return {state:1,dH:N,dV:c+1,win:{axis:'v',c,op:fade(p)}};}
+    return {state:2};
+  }
+  function stop(){
+    cancelAnimationFrame(A.raf);
+    clearTimeout(A.timer);
+    A.raf=A.timer=0;
+    A.running=A.paused=false;
+    playBtn.textContent=reduce?'下一步':'播放';
+  }
+  function finish(){stop();show(viewAt(TOTAL));}
+  function tick(){
+    const t=A.elapsed+performance.now()-A.t0;
+    if(t>=TOTAL){finish();return;}
+    show(viewAt(t));
+    A.raf=requestAnimationFrame(tick);
+  }
+  function arm(){
+    A.t0=performance.now();
+    A.raf=requestAnimationFrame(tick);
+    A.timer=setTimeout(()=>{if(A.running&&!A.paused)finish();},TOTAL-A.elapsed+600);   // 兜底：标签页切走再回来也一定会结束
+  }
+  function play(){
+    if(reduce){show({state:cur.state>=2?0:cur.state+1});return;}   // 减少动态效果：不播扫描，每点一次前进一步
+    if(A.running&&!A.paused){                                        // 正在播 → 暂停
+      A.elapsed+=performance.now()-A.t0;
+      A.paused=true;
+      cancelAnimationFrame(A.raf);
+      clearTimeout(A.timer);
+      A.raf=A.timer=0;
+      playBtn.textContent='继续';
+      return;
+    }
+    if(A.paused){A.paused=false;playBtn.textContent='暂停';arm();return;}
+    A.running=true;
+    A.elapsed=0;
+    playBtn.textContent='暂停';
+    show({state:0});
+    arm();
+  }
+
+  /* ================= 事件 ================= */
+  stChips.forEach((b,i)=>b.addEventListener('click',()=>{stop();show({state:i});}));
+  Object.keys(kChips).forEach(n=>kChips[n].addEventListener('click',()=>{
+    if(+n===K)return;
+    stop();
+    K=+n;
+    compute();
+    buildCost(K);
+    buildStrip(K,PRE[K].s);
+    updateNumbers();
+    Object.keys(kChips).forEach(m=>{const on=+m===K;kChips[m].classList.toggle('on',on);kChips[m].setAttribute('aria-pressed',on);});
+    cur.dH=-1;                                                       // 强制重画（像素值随 k 变了）
+    show({state:cur.state});                                         // 保持当前状态
+  }));
+  playBtn.addEventListener('click',play);
+
+  /* ================= 启动：直接显示终态 ================= */
+  compute();
+  buildCost(K);
+  buildStrip(K,PRE[K].s);
+  updateNumbers();
+  playBtn.textContent=reduce?'下一步':'播放';
+  show({state:2});
+})();
+
+}catch(err){console.error('[m2] 图卡脚本出错',err);var c=document.getElementById('m2');if(c){var p=document.createElement('p');p.className='caption';p.style.color='#b91c1c';p.textContent='这个图卡的脚本出错了：'+(err&&err.message?err.message:err);c.appendChild(p);}}})();
+
+/* ===== m3 ===== */
+(function(){try{
+// m3 · 手算：σ = 1 的 3×3 高斯核（4 步）
+// IIFE、零全局变量，工具只从 window.GD4 取。屏幕上的每个数都由 GD4 算出；
+// 手册的舍入值只用于"逐级舍入"的显示链（第 1～3 步），第 4 步的结果用未舍入的核。
+(function(){
+'use strict';
+const {clamp,fmt,reduce,gauss,kernel1d,kernel2d,gray,el}=window.GD4;
+const $=id=>document.getElementById(id);
+const svg=$('m3-svg');
+
+/* ================= 1. 数值 ================= */
+const SIGMA=1,KS=3;
+const g0=gauss(0,SIGMA),g1=gauss(1,SIGMA),g2=gauss(2,SIGMA);   // 1、0.6065、0.135
+const sum0=g0+2*g1;                                           // 1 + 2 × 0.6065 = 2.2131
+const w=kernel1d(KS,SIGMA);                                   // 一维核 [0.274 0.452 0.274]
+const sum1=w[0]+w[1]+w[2];
+const K=kernel2d(KS,SIGMA);                                   // 二维核（未舍入）
+const maxK=K[1][1];
+const sumK=K[0][0]*4+K[0][1]*4+K[1][1];
+const f4=v=>fmt(v,4),f3=v=>fmt(v,3),f1=v=>fmt(v,1);
+const num=v=>String(+v);                                      // 去掉多余的 0："1.0000" → "1"
+const NBSP='\u00A0';                                           // 不换行空格：窄屏折行时保住 "× 50" 这样的整体
+// 手册的舍入链：第 1～3 步显示的数逐级舍入（0.274 × 0.452 = 0.124），与直接舍入 K 一致
+const r=w.map(v=>+f3(v));
+const PR={corner:f3(r[0]*r[0]),edge:f3(r[0]*r[1]),center:f3(r[1]*r[1])};
+const GKEY=['center','edge','corner'];                        // 组编号 0 / 1 / 2 → 中心 / 四边 / 四角
+const GNAME={corner:'四角',edge:'四边',center:'中心'};
+const GCOL={corner:'#ffb340',edge:'#6fd6c3',center:'#ffe2a8'};
+
+// 第 4 步的四个邻域预设
+const PRESETS={
+  ramp:{label:'线性斜坡（手册例子）',img:[[10,20,30],[40,50,60],[70,80,90]]},
+  flat:{label:'平坦区',img:[[50,50,50],[50,50,50],[50,50,50]]},
+  spike:{label:'孤立噪点',img:[[50,50,50],[50,90,50],[50,50,50]]},
+  vedge:{label:'竖直边缘',img:[[10,90,90],[10,90,90],[10,90,90]]},
+};
+// 把九个积按位置分成四角 / 四边 / 中心三组，各组的加权和用未舍入的核算
+function analyze(img){
+  const g={corner:[],edge:[],center:[]};
+  for(let y=0;y<3;y++)for(let x=0;x<3;x++){
+    const d=(x===1?0:1)+(y===1?0:1);
+    g[GKEY[d]].push({x,y,v:img[y][x],w:K[y][x]});
+  }
+  for(const k in g)g[k].sum=g[k].reduce((a,c)=>a+c.w*c.v,0);
+  return {groups:g,total:g.corner.sum+g.edge.sum+g.center.sum,center:img[1][1]};
+}
+const STATUS={ramp:'，和原值一样',flat:'，和原值一样',spike:'，噪点被摊薄',vedge:'，被拉向暗侧'};
+const NOTE={
+  ramp:a=>`亮度沿 x、y 都是线性变化的：每个方向的加权平均都正好落在中心值上，所以 ${a.center} 进、${f1(a.total)} 出，一点没变。`,
+  flat:a=>`平坦区每个像素都是 ${a.center}：九个权重加起来是 1，加权平均还是 ${f1(a.total)}。`,
+  spike:a=>`全 50 的背景上有一个 ${a.center} 的孤立噪点：中心被摊薄到 ${f1(a.total)}——亮点被「抹平」了一部分，这就是去噪的道理。`,
+  vedge:a=>{
+    const darkSide=f1(analyze([[10,10,90],[10,10,90],[10,10,90]]).total);   // 镜像过去：暗侧紧挨边缘的那个像素
+    return `左列 10、中右两列 90 的竖直边缘：亮侧紧挨边缘的中心像素从 ${a.center} 被拉向暗侧，变成 ${f1(a.total)}；镜像地看，暗侧紧挨边缘的像素（10）会被拉向亮侧，变成 ${darkSide}。两侧互相靠近，边缘就变软了。`;
+  },
+};
+
+/* ================= 2. 颜色与小工具 ================= */
+const AMBER=[255,179,64],GLASS=[111,214,195],BG=[12,20,36];
+const lin=c=>{c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);};
+const lum=(r,g,b)=>0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b);
+const mix=(fg,op,bg)=>fg.map((c,i)=>op*c+(1-op)*bg[i]);
+// 亮底用深色 #0c1424，暗底用浅琥珀 #ffe2a8：取对比度更高的那个
+function inkFor([r,g,b]){
+  const L=lum(r,g,b),Ld=lum(12,20,36),Ll=lum(255,226,168);
+  return (L+0.05)/(Ld+0.05)>=(Ll+0.05)/(L+0.05)?'#0c1424':'#ffe2a8';
+}
+function txt(parent,x,y,str,cls,anchor){
+  const t=el('text',{x,y,'class':cls||''},parent);
+  if(anchor)t.setAttribute('text-anchor',anchor);
+  t.textContent=str;
+  return t;
+}
+// 一个带数字的格子：fill 按 op 叠在暗室底色上，数字颜色按实际底色自动取深 / 浅
+function cell(parent,x,y,wd,h,fill,op,str,sizeCls){
+  el('rect',{x,y,width:wd,height:h,'class':'m3-cell',fill:`rgb(${fill.join(',')})`,'fill-opacity':+op.toFixed(3)},parent);
+  if(str==null)return null;
+  const t=txt(parent,x+wd/2,y+h/2+6,str,`lbl lbl-mono ${sizeCls}`,'middle');
+  t.style.fill=inkFor(mix(fill,op,BG));
+  return t;
+}
+
+/* ================= 3. 动画（都能结束；G.reduce 时直接显示结果） ================= */
+let timers=[],raf=0;
+function clearAnim(){timers.forEach(clearTimeout);timers=[];if(raf)cancelAnimationFrame(raf);raf=0;}
+function after(ms,fn){if(reduce){fn();return;}timers.push(setTimeout(fn,ms));}
+function tween(ms,step,done){
+  if(reduce){step(1);if(done)done();return;}
+  const t0=performance.now(),ease=p=>1-Math.pow(1-p,3);
+  const tick=n=>{
+    const p=clamp((n-t0)/ms,0,1);
+    step(ease(p));
+    if(p<1)raf=requestAnimationFrame(tick);else{raf=0;if(done)done();}
+  };
+  raf=requestAnimationFrame(tick);
+}
+
+/* ================= 4. 第 1 步：一维权重 ================= */
+const S1={};
+(function buildStep1(){
+  const fig=$('m3-l1-fig'),side=$('m3-l1-side');
+  const ox=290,oy=320,ux=58,uy=220,ax=80,X=x=>ox+x*ux,Y=v=>oy-v*uy;
+  // 坐标轴（钢灰）与刻度
+  el('line',{x1:ax,y1:oy,x2:ax,y2:60,'class':'m3-axis','marker-end':'url(#m3-arrow)'},fig);
+  el('line',{x1:ax,y1:oy,x2:504,y2:oy,'class':'m3-axis','marker-end':'url(#m3-arrow)'},fig);
+  txt(fig,ax-9,oy+4,'0','lbl lbl-mono s12 t-dim','end');
+  [0.5,1].forEach(v=>{el('line',{x1:ax-5,y1:Y(v),x2:ax,y2:Y(v),'class':'m3-tick'},fig);txt(fig,ax-9,Y(v)+4,fmt(v,1),'lbl lbl-mono s12 t-dim','end');});
+  [[-1,'−1'],[0,'0'],[1,'+1']].forEach(([x,s])=>{el('line',{x1:X(x),y1:oy,x2:X(x),y2:oy+5,'class':'m3-tick'},fig);txt(fig,X(x),oy+20,s,'lbl lbl-mono s12 t-dim','middle');});
+  txt(fig,512,oy+5,'x','lbl t-dim');
+  // 钟形曲线（进入这一步时从左往右画出）
+  let d='';
+  for(let x=-3;x<=3.0001;x+=0.05)d+=(d?'L':'M')+X(x).toFixed(1)+' '+Y(gauss(x,SIGMA)).toFixed(2);
+  S1.curve=el('path',{d,'class':'m3-curve'},fig);
+  // 参考线、三个采样点、标注
+  const pts=S1.pts=el('g',{'class':'m3-fade'},fig);
+  el('line',{x1:ax,y1:Y(g0),x2:X(0),y2:Y(g0),'class':'m3-guide'},pts);
+  el('line',{x1:ax,y1:Y(g1),x2:X(1),y2:Y(g1),'class':'m3-guide'},pts);
+  [[-1,g1],[0,g0],[1,g1]].forEach(([x,v])=>{
+    el('line',{x1:X(x),y1:Y(v),x2:X(x),y2:oy,'class':'m3-guide'},pts);
+    el('circle',{cx:X(x),cy:Y(v),r:6,'class':'m3-pt'},pts);
+  });
+  txt(pts,X(0),Y(g0)-14,`exp(0) = ${num(f4(g0))}`,'lbl lbl-mono t-light','middle');
+  txt(pts,X(1)+12,Y(g1)-10,`exp(−0.5) ≈ ${f4(g1)}`,'lbl lbl-mono t-light');
+  txt(pts,X(-1)-12,Y(g1)-10,f4(g1),'lbl lbl-mono t-light','end');
+  txt(pts,392,236,`σ = ${SIGMA}`,'lbl t-amber');
+  el('path',{d:`M${X(-1.5)} 348V354H${X(1.5)}V348`,'class':'m3-bracket'},pts);
+  txt(pts,X(0),372,'3×3 核的窗口：只取 x = −1、0、+1 这三格','lbl s12 t-dim','middle');
+  // 右侧：三格权重表（琥珀透明度与权重成正比）
+  const sx=570,sy=104,cw=96,ch=56;
+  [[-1,g1,'−1'],[0,g0,'0'],[1,g1,'+1']].forEach(([x,v,s],i)=>{
+    cell(side,sx+i*(cw+8),sy,cw,ch,AMBER,v/g0,num(f4(v)),'s16');
+    txt(side,sx+i*(cw+8)+cw/2,sy+ch+18,s,'lbl lbl-mono s12 t-dim','middle');
+  });
+  txt(side,570,210,`x =  0 ：exp(0) = ${num(f4(g0))}`,'lbl lbl-mono');
+  txt(side,570,236,`x = ±1 ：exp(−0.5) ≈ ${f4(g1)}`,'lbl lbl-mono');
+  txt(side,570,266,`x = ±2 ：exp(−2) ≈ ${f3(g2)}`,'lbl lbl-mono');
+  txt(side,570,296,`离中心 2 格只剩 ${fmt(g2*100,1)}% 的权重，`,'lbl s13 t-dim');
+  txt(side,570,320,'3×3 的核窗口只够到 ±1，用不到它','lbl s13 t-dim');
+})();
+function playStep1(){
+  const c=S1.curve,pts=S1.pts;
+  if(reduce){c.style.strokeDasharray='';c.style.strokeDashoffset='';pts.style.opacity='';return;}
+  const L=c.getTotalLength();
+  c.style.strokeDasharray=String(L);c.style.strokeDashoffset=String(L);pts.style.opacity='0';
+  tween(700,p=>{c.style.strokeDashoffset=String(L*(1-p));},()=>{
+    c.style.strokeDasharray='';c.style.strokeDashoffset='';pts.style.opacity='1';
+  });
+}
+
+/* ================= 5. 第 2 步：归一化 ================= */
+const S2={};
+(function buildStep2(){
+  const fig=$('m3-l2-fig'),side=$('m3-l2-side');
+  const oy=320,sy=200,bw=56,xs=[100,168,236],XL=['−1','0','+1'];
+  el('line',{x1:80,y1:oy,x2:536,y2:oy,'class':'m3-axis'},fig);
+  // 琥珀柱：未归一化的三个权重
+  [g1,g0,g1].forEach((v,i)=>{
+    el('rect',{x:xs[i],y:oy-v*sy,width:bw,height:v*sy,'class':'m3-bar',fill:'#ffb340'},fig);
+    txt(fig,xs[i]+bw/2,oy-v*sy-10,num(f4(v)),'lbl lbl-mono t-light','middle');
+    txt(fig,xs[i]+bw/2,oy+20,XL[i],'lbl lbl-mono s12 t-dim','middle');
+  });
+  el('path',{d:`M${xs[0]} 92V86H${xs[2]+bw}V92`,'class':'m3-bracket'},fig);
+  txt(fig,(xs[0]+xs[2]+bw)/2,76,`和 = ${num(f4(g0))} + 2 × ${f4(g1)} = ${f4(sum0)}`,'lbl lbl-mono t-light','middle');
+  // 箭头：逐个除以总和
+  el('line',{x1:318,y1:220,x2:366,y2:220,'class':'m3-arrow','marker-end':'url(#m3-arrow)'},fig);
+  txt(fig,342,206,`÷ ${f4(sum0)}`,'lbl lbl-mono t-amber','middle');
+  txt(fig,342,246,'逐个除回去','lbl s12 t-dim','middle');
+  // 青玻璃柱：归一化后（进入这一步时从 0 长到目标高度）
+  const xs2=[392,440,488],bw2=40;
+  S2.bars=w.map((v,i)=>{
+    const rct=el('rect',{x:xs2[i],y:oy,width:bw2,height:0,'class':'m3-bar',fill:'#6fd6c3'},fig);
+    txt(fig,xs2[i]+bw2/2,oy+20,XL[i],'lbl lbl-mono s12 t-dim','middle');
+    const t=txt(fig,xs2[i]+bw2/2,oy-v*sy-10,f3(v),'lbl lbl-mono t-glass m3-fade','middle');
+    return {r:rct,t,h:v*sy};
+  });
+  const tail=S2.tail=el('g',{'class':'m3-fade'},fig);
+  el('path',{d:`M${xs2[0]} 196V190H${xs2[2]+bw2}V196`,'class':'m3-bracket'},tail);
+  txt(tail,(xs2[0]+xs2[2]+bw2)/2,180,`和 = ${f3(sum1)}`,'lbl lbl-mono t-glass','middle');
+  // 右侧：得到一维核 g
+  const sx=570,sy2=104,cw=96,ch=56;
+  w.forEach((v,i)=>{
+    cell(side,sx+i*(cw+8),sy2,cw,ch,GLASS,v/w[1],f3(v),'s16');
+    txt(side,sx+i*(cw+8)+cw/2,sy2+ch+18,XL[i],'lbl lbl-mono s12 t-dim','middle');
+  });
+  txt(side,570,210,`${num(f4(g0))} ÷ ${f4(sum0)} = ${f3(w[1])}`,'lbl lbl-mono t-glass');
+  txt(side,570,236,`${f4(g1)} ÷ ${f4(sum0)} = ${f3(w[0])}`,'lbl lbl-mono t-glass');
+  txt(side,570,270,`和 = ${f3(w[0])} + ${f3(w[1])} + ${f3(w[2])} = ${f3(sum1)}`,'lbl lbl-mono');
+  txt(side,570,300,'cv::getGaussianKernel(3, 1, CV_64F)','lbl lbl-mono s13 t-dim');
+  txt(side,570,322,`打印出来就是 [${f3(w[0])}, ${f3(w[1])}, ${f3(w[2])}]`,'lbl lbl-mono s13 t-dim');
+})();
+function playStep2(){
+  const {bars,tail}=S2,oy=320;
+  if(reduce){bars.forEach(b=>{b.r.setAttribute('height',b.h);b.r.setAttribute('y',oy-b.h);b.t.style.opacity='';});tail.style.opacity='';return;}
+  bars.forEach(b=>{b.r.setAttribute('height',0);b.r.setAttribute('y',oy);b.t.style.opacity='0';});tail.style.opacity='0';
+  tween(600,p=>bars.forEach(b=>{b.r.setAttribute('height',b.h*p);b.r.setAttribute('y',oy-b.h*p);}),()=>{
+    bars.forEach(b=>{b.t.style.opacity='1';});tail.style.opacity='1';
+  });
+}
+
+/* ================= 6. 第 3 步：外积 ================= */
+const S3={};
+(function buildStep3(){
+  const fig=$('m3-l3-fig'),side=$('m3-l3-side');
+  const s=72,gx=[287,359,431],gy=[140,212,284];
+  // 行向量 gᵀ（上）、列向量 g（左）：青玻璃；外面一圈高亮框，动画时指出"这一位 × 这一位"
+  const vec=(x,y,v)=>{
+    const hl=el('rect',{x:x-4,y:y-4,width:s+8,height:s+8,rx:6,'class':'m3-hl m3-fade'},fig);
+    cell(fig,x,y,s,s,GLASS,v/w[1],f3(v),'s16');
+    return {hl};
+  };
+  S3.row=w.map((v,i)=>vec(gx[i],58,v));
+  S3.col=w.map((v,i)=>vec(120,gy[i],v));
+  txt(fig,277,100,'gᵀ（行向量）','lbl s12 t-glass','end');
+  txt(fig,110,252,'g（列向量）','lbl s12 t-glass','end');
+  txt(fig,237,256,'×','lbl s20 t-dim','middle');
+  // 3×3 结果：琥珀热图，透明度与权重成正比；进入这一步时按行逐格出现
+  S3.cells=[];
+  for(let y=0;y<3;y++)for(let x=0;x<3;x++){
+    const g=el('g',{'class':'m3-fade'},fig);
+    cell(g,gx[x],gy[y],s,s,AMBER,K[y][x]/maxK,f3(K[y][x]),'s16');
+    S3.cells.push(g);
+  }
+  txt(fig,(gx[0]+gx[2]+s)/2,370,'琥珀越亮，权重越大','lbl s12 t-dim','middle');
+  // 右侧：三种乘积与总和
+  [['corner','t-amber'],['edge','t-glass'],['center','t-light']].forEach(([k,c],i)=>{
+    const a=k==='center'?r[1]:r[0],b=k==='corner'?r[0]:r[1];
+    txt(side,570,124+i*30,GNAME[k],`lbl s13 ${c}`);
+    txt(side,620,124+i*30,`${f3(a)} × ${f3(b)} = ${PR[k]}`,'lbl lbl-mono');
+  });
+  el('line',{x1:570,y1:204,x2:900,y2:204,'class':'m3-sep'},side);
+  txt(side,570,234,'九个数加起来正好是 1','lbl');
+  txt(side,570,262,`4 × ${PR.corner} + 4 × ${PR.edge} + ${PR.center} = ${f3(4*r[0]*r[0]+4*r[0]*r[1]+r[1]*r[1])}`,'lbl lbl-mono t-light');
+  txt(side,570,290,`按未舍入的核求和也是 ${f3(sumK)}`,'lbl lbl-mono s13 t-dim');
+  txt(side,570,322,'K = gᵀg：这正是「可分离」的直接应用','lbl s13 t-dim');
+})();
+function playStep3(){
+  const {cells,row,col}=S3,all=row.concat(col);
+  const light=on=>all.forEach((v,j)=>{v.hl.style.opacity=on.includes(j)?'1':'0';});
+  if(reduce){cells.forEach(g=>{g.style.opacity='';});all.forEach(v=>{v.hl.style.opacity='0';});return;}
+  cells.forEach(g=>{g.style.opacity='0';});light([]);
+  cells.forEach((g,i)=>after(120+i*130,()=>{g.style.opacity='1';light([i%3,3+((i/3)|0)]);}));
+  after(120+9*130+200,()=>light([]));
+}
+
+/* ================= 7. 第 4 步：用到邻域 ================= */
+const S4={};
+(function buildStep4(){
+  const fig=$('m3-l4-fig');
+  const s=72,nx=[40,112,184],ny=[72,144,216],kx=[328,400,472],bx=616;
+  // 邻域格子：灰度按亮度 + 琥珀透明底（透明度与权重成正比）；上排写权重、下排写像素值；彩环标出它属于哪一组
+  S4.cells=[];
+  for(let y=0;y<3;y++)for(let x=0;x<3;x++){
+    const g=el('g',{},fig),op=K[y][x]/maxK*0.6;
+    const rct=el('rect',{x:nx[x],y:ny[y],width:s,height:s,'class':'m3-cell',fill:'#808080'},g);
+    el('rect',{x:nx[x],y:ny[y],width:s,height:s,fill:'#ffb340','fill-opacity':+op.toFixed(3)},g);
+    const tw=txt(g,nx[x]+s/2,ny[y]+19,'','lbl lbl-mono s12 t-light','middle');
+    const tv=txt(g,nx[x]+s/2,ny[y]+52,'','lbl lbl-mono s20','middle');
+    const ring=el('rect',{x:nx[x]+4,y:ny[y]+4,width:s-8,height:s-8,rx:5,'class':'m3-ring m3-fade'},g);
+    S4.cells.push({x,y,r:rct,tw,tv,ring,op,grp:(x===1?0:1)+(y===1?0:1)});
+  }
+  S4.nlabel=txt(fig,nx[1]+s/2,316,'','lbl s12 t-dim','middle');
+  txt(fig,nx[1]+s/2,338,'琥珀底越亮，这个像素占的分量越大','lbl s12 t-dim','middle');
+  txt(fig,292,192,'×','lbl s20 t-dim','middle');
+  // 核格子（固定）
+  for(let y=0;y<3;y++)for(let x=0;x<3;x++)cell(fig,kx[x],ny[y],s,s,AMBER,K[y][x]/maxK,f3(K[y][x]),'s16');
+  txt(fig,kx[1]+s/2,316,'核 · 权重','lbl s12 t-dim','middle');
+  txt(fig,572,192,'=','lbl s20 t-dim','middle');
+  // 右侧输出框：三组各自的加权和 → 合计 → 结论 → 堆叠条
+  txt(fig,bx,90,'逐格相乘，九个积相加','title');
+  const rows=[122,150,178];
+  S4.rows=['corner','edge','center'].map((k,i)=>({
+    name:txt(fig,bx,rows[i],GNAME[k],`lbl s13 ${{corner:'t-amber',edge:'t-glass',center:'t-light'}[k]} m3-fade`),
+    calc:txt(fig,bx+44,rows[i],'','lbl lbl-mono m3-fade'),
+  }));
+  S4.sep=el('line',{x1:bx,y1:196,x2:900,y2:196,'class':'m3-sep m3-fade'},fig);
+  S4.part=txt(fig,bx,236,'','lbl lbl-mono s16 m3-fade');
+  S4.total=txt(fig,900,236,'','lbl lbl-mono s26 t-light m3-fade','end');
+  S4.status=txt(fig,bx,262,'','lbl s13 t-dim m3-fade');
+  S4.segs=['corner','edge','center'].map(k=>el('rect',{x:bx,y:280,width:0,height:10,rx:2,fill:GCOL[k],'class':'m3-fade'},fig));
+})();
+function updateStep4(){
+  const P=PRESETS[preset],a=analyze(P.img),G4=a.groups;
+  // 1) 邻域格子
+  S4.cells.forEach(c=>{
+    const v=P.img[c.y][c.x];
+    c.r.setAttribute('fill',gray(v));
+    c.tw.textContent=`× ${f3(K[c.y][c.x])}`;
+    c.tv.textContent=v;
+    c.tv.style.fill=inkFor(mix(AMBER,c.op,[v,v,v]));
+    c.ring.setAttribute('stroke',GCOL[GKEY[c.grp]]);
+  });
+  S4.nlabel.textContent=`${P.label} · 像素值`;
+  // 2) 输出框
+  const sums=[G4.corner.sum,G4.edge.sum,G4.center.sum];
+  S4.rows[0].calc.textContent=`${f3(K[0][0])} × (${G4.corner.map(c=>c.v).join('+')}) = ${f1(sums[0])}`;
+  S4.rows[1].calc.textContent=`${f3(K[0][1])} × (${G4.edge.map(c=>c.v).join('+')}) = ${f1(sums[1])}`;
+  S4.rows[2].calc.textContent=`${f3(K[1][1])} × ${a.center} = ${f1(sums[2])}`;
+  S4.part.textContent=sums.map(f1).join(' + ');
+  S4.total.textContent=`= ${f1(a.total)}`;
+  S4.status.textContent=`中心原值 ${a.center} → 输出 ${f1(a.total)}${STATUS[preset]}`;
+  let x=616;
+  S4.segs.forEach((rct,i)=>{rct.setAttribute('x',x);rct.setAttribute('width',Math.max(0,sums[i]*4-2));x+=sums[i]*4;});
+  // 3) 时间线：四角 → 四边 → 中心 → 合计（G.reduce 时全部直接出现）
+  const byGrp=n=>S4.cells.filter(c=>c.grp===n).map(c=>c.ring);
+  const groups=[
+    [...byGrp(2),S4.rows[0].name,S4.rows[0].calc],
+    [...byGrp(1),S4.rows[1].name,S4.rows[1].calc],
+    [...byGrp(0),S4.rows[2].name,S4.rows[2].calc],
+    [S4.sep,S4.part,S4.total,S4.status,...S4.segs],
+  ];
+  if(!reduce)groups.flat().forEach(e=>{e.style.opacity='0';});
+  groups.forEach((g,i)=>after(i*420,()=>g.forEach(e=>{e.style.opacity='1';})));
+  // 4) 标题、算式、解释
+  $('m3-l4-title').textContent=`④ 用到邻域：把九个权重叠在${preset==='ramp'?' D.3 的 10~90 邻域':'这个邻域'}上，逐格相乘再相加`;
+  formulaStep4(a);
+  $('m3-note').textContent=NOTE[preset](a);
+  svg.setAttribute('aria-label',ARIA[4]());
+}
+
+/* ================= 8. 算式块（用 DOM 拼，不用 innerHTML） ================= */
+function formula(parts){
+  const pre=$('m3-formula');
+  pre.replaceChildren();
+  parts.forEach(p=>{
+    if(typeof p==='string'){pre.append(document.createTextNode(p));return;}
+    const s=document.createElement('span');
+    s.className=p[0];s.textContent=p[1];
+    pre.append(s);
+  });
+}
+const FORMULA={
+  1(){formula([
+    '只算指数部分 exp(−x² / 2σ²)，σ = 1（常数先不管）\n',
+    '  x =  0 ：exp(0)    = ',['f-light',num(f4(g0))],'\n',
+    '  x = ±1 ：exp(−0.5) ≈ ',['f-light',f4(g1)],'\n',
+    ['f-dim','→ 三个权重 w = [ '],['f-light',`${f4(g1)}  ${num(f4(g0))}  ${f4(g1)}`],['f-dim',' ]   中心重、两边轻'],
+  ]);},
+  2(){formula([
+    '三个数相加：和 = ',num(f4(g0)),' + 2 × ',['f-light',f4(g1)],' = ',['f-light',f4(sum0)],'\n',
+    '逐个除回去：',num(f4(g0)),' ÷ ',f4(sum0),' = ',['f-glass',f3(w[1])],'，',f4(g1),' ÷ ',f4(sum0),' = ',['f-glass',f3(w[0])],'\n',
+    ['f-dim','→ 一维核 g = [ '],['f-glass',`${f3(w[0])}  ${f3(w[1])}  ${f3(w[2])}`],['f-dim',' ]   和 = '],['f-glass',f3(sum1)],
+  ]);},
+  3(){formula([
+    '外积 K = gᵀg：第 (i, j) 个数 = g[i] × g[j]，用第 2 步的三个数两两相乘\n',
+    '  ',['f-glass',f3(r[0])],' × ',['f-glass',f3(r[0])],' = ',['f-light',PR.corner],['f-dim','   （四角）'],
+    '    ',['f-glass',f3(r[0])],' × ',['f-glass',f3(r[1])],' = ',['f-light',PR.edge],['f-dim','   （四边）'],
+    '    ',['f-glass',f3(r[1])],' × ',['f-glass',f3(r[1])],' = ',['f-light',PR.center],['f-dim','   （中心）'],'\n',
+    ['f-dim','→ 九个数加起来正好是 1：4 × '],PR.corner,' + 4 × ',PR.edge,' + ',PR.center,' = ',
+    ['f-light',f3(4*r[0]*r[0]+4*r[0]*r[1]+r[1]*r[1])],['f-dim',`   （按未舍入的核算也是 ${f3(sumK)}）`],
+  ]);},
+};
+function formulaStep4(a){
+  const G4=a.groups,vals=g=>g.map(c=>c.v).join(' + ');
+  formula([
+    ['f-light',f3(K[0][0])],' × (',vals(G4.corner),') + ',
+    ['f-light',f3(K[0][1])],' × (',vals(G4.edge),') + ',
+    ['f-light',f3(K[1][1])],`${NBSP}×${NBSP}`,a.center,'\n',      // 最后一项用不换行空格，窄屏折行时不拆开 "× 50"
+    '= ',['f-light',f1(G4.corner.sum)],' + ',['f-glass',f1(G4.edge.sum)],' + ',f1(G4.center.sum),`${NBSP}=${NBSP}`,['f-light',f1(a.total)],
+    ['f-dim',`      中心原值 ${a.center}${STATUS[preset]}`],
+  ]);
+}
+
+/* ================= 9. 切换步骤 / 预设 ================= */
+let step=1,preset='ramp';
+const LAYERS=[null,'m3-l1','m3-l2','m3-l3','m3-l4'];
+const hsteps=[...document.querySelectorAll('#m3-steps .hstep')];
+const chips=[...document.querySelectorAll('#m3-preset-bar .chip')];
+const ARIA={
+  1:`钟形曲线 exp(−x²/2σ²) 在 x = −1、0、+1 处的三个采样点：${f4(g1)}、${num(f4(g0))}、${f4(g1)}；右侧是这三个权重组成的权重表`,
+  2:`三个权重分别除以总和 ${f4(sum0)}，得到一维核 ${f3(w[0])}、${f3(w[1])}、${f3(w[2])}，和为 ${f3(sum1)}`,
+  3:`列向量与行向量做外积得到 3×3 的九个权重：四角 ${PR.corner}、四边 ${PR.edge}、中心 ${PR.center}，和为 ${f3(sumK)}`,
+  4:()=>{
+    const a=analyze(PRESETS[preset].img);
+    return `把九个权重叠在 3×3 像素邻域上逐格相乘再相加：中心像素原值 ${a.center}，输出 ${f1(a.total)}`;
+  },
+};
+function setStep(n){
+  step=clamp(n,1,4);
+  clearAnim();
+  LAYERS.forEach((id,i)=>{if(i)$(id).classList.toggle('on',i===step);});
+  hsteps.forEach(b=>{
+    const s=+b.dataset.step;
+    b.classList.toggle('on',s===step);b.classList.toggle('done',s<step);
+    if(s===step)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  });
+  $('m3-prev').disabled=step===1;
+  $('m3-next').disabled=step===4;
+  $('m3-count').textContent=`第 ${step} / 4 步`;
+  const at4=step===4;
+  $('m3-preset-bar').hidden=!at4;
+  $('m3-note').hidden=!at4;
+  if(step<4)svg.setAttribute('aria-label',ARIA[step]);   // 第 4 步的描述随预设变，在 updateStep4 里设置
+  if(step===1){FORMULA[1]();playStep1();}
+  else if(step===2){FORMULA[2]();playStep2();}
+  else if(step===3){FORMULA[3]();playStep3();}
+  else updateStep4();
+}
+$('m3-steps').addEventListener('click',e=>{const b=e.target.closest('.hstep');if(b)setStep(+b.dataset.step);});
+$('m3-prev').addEventListener('click',()=>setStep(step-1));
+$('m3-next').addEventListener('click',()=>setStep(step+1));
+$('m3-preset-bar').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');
+  if(!b)return;
+  preset=b.dataset.preset;
+  chips.forEach(c=>{const on=c===b;c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on));});
+  updateStep4();
+});
+
+/* ================= 10. 启动 ================= */
+$('m3-l2-title').textContent=`② 归一化：三个数相加得 ${f4(sum0)}，逐个除回去，和就变成 1`;
+setStep(1);
+})();
+
+}catch(err){console.error('[m3] 图卡脚本出错',err);var c=document.getElementById('m3');if(c){var p=document.createElement('p');p.className='caption';p.style.color='#b91c1c';p.textContent='这个图卡的脚本出错了：'+(err&&err.message?err.message:err);c.appendChild(p);}}})();
+
+/* ===== m5 ===== */
+(function(){try{
+// m5：为什么用它——高斯核 vs 均值核。
+// 三段全部真算：① 7×7 核热图与一维核（GD4.kernel1d / kernel2d）；
+// ② 阶跃 + 尖峰信号的一维卷积剖面（边界用 GD4.reflect）；
+// ③ 13×9 小图的二维模糊（均值核：GD4.conv2d 配全 1/49 的核；高斯核：GD4.blur）。
+(function(){
+'use strict';
+const {kernel1d,kernel2d,reflect,blur,conv2d,gray,el,set,$,fmt,clamp,reduce}=window.GD4;
+
+// 文字颜色（与公共类 .lbl-* 一致）
+const ACC='#ff8f8f',LIGHT='#ffe2a8',DIM='#8ea2be',TXT='#c9d5e3',DARK='#0c1424';
+
+// 用若干着色片段填一段文字（只走 textContent，不拼 HTML）
+function tsp(node,parts){
+  while(node.firstChild)node.removeChild(node.firstChild);
+  for(const p of parts){
+    const t=el('tspan',{},node);
+    t.textContent=p[0];
+    if(p[1])t.setAttribute('fill',p[1]);
+  }
+}
+
+/* ================= ① 核本身 ================= */
+const K=7,SG=1,HC=13,MID=(K-1)/2;
+const g1=kernel1d(K,SG);                       // 一维高斯核 σ=1（和 = 1）
+const b1=g1.map(()=>1/K);                      // 一维均值核：7 个 1/7
+const g2=kernel2d(K,SG);                       // 二维高斯核 = g1 与自身的外积
+const b2=g2.map(row=>row.map(()=>1/(K*K)));    // 二维均值核：49 个 1/49
+
+// 热图：fill-opacity 与权重成正比（各自按本核的最大值归一，便于看"怎么分"）
+function heat(id,x0,K2,cls){
+  const g=$(id),m=K2[MID][MID];
+  for(let y=0;y<K;y++)for(let x=0;x<K;x++)
+    el('rect',{x:x0+x*HC,y:50+y*HC,width:HC-1,height:HC-1,rx:2.5,class:cls,'fill-opacity':(K2[y][x]/m).toFixed(3)},g);
+}
+heat('m5-boxH',46,b2,'f-acc');
+heat('m5-gauH',303,g2,'f-light');
+
+// 一维核条：7 个数写进格子；亮底用深色字，暗底用浅琥珀字
+const SC=44,SX=92,SH=18;
+function strip(id,w,y0,cls){
+  const g=$(id),m=Math.max.apply(null,w);
+  w.forEach((v,i)=>{
+    const op=v/m,x=SX+i*SC;
+    el('rect',{x:x,y:y0,width:SC-3,height:SH,rx:3,class:cls,'fill-opacity':op.toFixed(3),stroke:DARK,'stroke-width':2},g);
+    const t=el('text',{x:x+(SC-3)/2,y:y0+SH/2+4.5,'text-anchor':'middle',class:'lbl lbl-mono lbl-s '+(op>0.55?'f-dark':'lbl-light')},g);
+    t.textContent=fmt(v,3);
+  });
+}
+strip('m5-boxK',b1,180,'f-acc');
+strip('m5-gauK',g1,204,'f-light');
+
+// 中间读数：一维核中心、二维中心格，都是两种核同一维度的比较
+tsp($('m5-r1'),[['一维核 ',DIM],[fmt(b1[MID],3),ACC],[' → ',DIM],[fmt(g1[MID],3),LIGHT]]);
+tsp($('m5-r2'),[['中心格 ',DIM],[fmt(b2[MID][MID],3),ACC],[' → ',DIM],[fmt(g2[MID][MID],3),LIGHT]]);
+$('m5-r3').textContent='中心格约 '+fmt(g2[MID][MID]/b2[MID][MID],1)+' 倍';
+$('m5-boxN').textContent='每格 1/'+(K*K)+' = '+fmt(b2[0][0],3);
+$('m5-gauN').textContent='中心格 '+fmt(g2[MID][MID],3)+' = '+fmt(g1[MID],3)+'²';
+
+/* ================= ② 一维剖面 ================= */
+const N=41,PX0=30,PX1=426,PY0=254,PY1=358;
+const sig=[];for(let i=0;i<N;i++)sig.push(i<14?0.2:0.7);sig[28]=1;   // 阶跃边（13→14）+ 孤立尖峰（28）
+const conv1=(f,w)=>{                           // 一维卷积（对称核），边界 reflect
+  const n=f.length,r=(w.length-1)/2,o=new Array(n);
+  for(let i=0;i<n;i++){let a=0;for(let j=-r;j<=r;j++)a+=w[j+r]*f[reflect(i+j,n)];o[i]=a;}
+  return o;
+};
+const yB=conv1(sig,b1),yG=conv1(sig,g1);
+const X=i=>PX0+(PX1-PX0)*i/(N-1),Y=v=>PY1-(PY1-PY0)*v;
+const path=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+
+const svg=$('m5-svg');
+const gIn=$('m5-gIn');
+el('path',{d:path(sig),class:'in-line'},gIn);
+sig.forEach((v,i)=>el('circle',{cx:X(i).toFixed(1),cy:Y(v).toFixed(1),r:1.8,class:'in-dot'},gIn));
+$('m5-lBox').setAttribute('d',path(yB));
+$('m5-lGau').setAttribute('d',path(yG));
+
+// 图例：放在剖面右下角的空白处
+const lg=$('m5-legend');
+let lx=243;
+for(const it of [['输入','lg-in','lbl-dim'],['均值核','lg-box','lbl-acc'],['高斯核','lg-gau','lbl-light']]){
+  el('line',{x1:lx,x2:lx+16,y1:346,y2:346,class:it[1]},lg);
+  const t=el('text',{x:lx+21,y:350,class:'lbl lbl-s '+it[2]},lg);
+  t.textContent=it[0];
+  lx+=21+it[0].length*12+12;
+}
+
+// 探针：竖虚线 + 三个读数点 + 7 点窗口色带 + 面板内读数
+let probe=14;
+const slider=$('m5-probe');
+function setProbe(i){
+  probe=clamp(Math.round(i),0,N-1);
+  slider.value=probe;
+  slider.setAttribute('aria-valuetext','x = '+probe);
+  const x=X(probe),x0=Math.max(PX0,X(probe-3)),x1=Math.min(PX1,X(probe+3));
+  set($('m5-band'),{x:x0.toFixed(1),width:(x1-x0).toFixed(1)});
+  set($('m5-pline'),{x1:x.toFixed(1),x2:x.toFixed(1)});
+  set($('m5-dIn'),{cx:x.toFixed(1),cy:Y(sig[probe]).toFixed(1)});
+  set($('m5-dBox'),{cx:x.toFixed(1),cy:Y(yB[probe]).toFixed(1)});
+  set($('m5-dGau'),{cx:x.toFixed(1),cy:Y(yG[probe]).toFixed(1)});
+  $('m5-oProbe').textContent='x = '+probe;
+  tsp($('m5-read'),[
+    ['x = '+probe+'    ',TXT],
+    ['输入 ',DIM],[fmt(sig[probe],2),TXT],
+    ['    均值核 ',DIM],[fmt(yB[probe],2),ACC],
+    ['    高斯核 ',DIM],[fmt(yG[probe],2),LIGHT]
+  ]);
+}
+
+// 开场：7 点窗口从左扫到右，输出线随窗口"算出来"（裁剪到探针左侧）；必须能结束，减少动态效果时直接显示
+const clip=$('m5-clipr');
+const FULL=String(PX1-PX0+4);
+let raf=0,done=0,played=false;
+function stopIntro(){cancelAnimationFrame(raf);clearTimeout(done);clip.setAttribute('width',FULL);}
+function intro(){
+  played=true;
+  if(reduce){stopIntro();setProbe(14);return;}
+  const T=2600,st=performance.now(),ease=x=>1-Math.pow(1-x,3);
+  const finish=()=>{cancelAnimationFrame(raf);clip.setAttribute('width',FULL);setProbe(14);};
+  const tick=now=>{
+    const p=clamp((now-st)/T,0,1),e=ease(p);
+    setProbe((N-1)*e);
+    clip.setAttribute('width',(X((N-1)*e)-PX0+2).toFixed(1));
+    if(p<1)raf=requestAnimationFrame(tick);else finish();
+  };
+  raf=requestAnimationFrame(tick);
+  done=setTimeout(finish,T+120);
+}
+
+slider.addEventListener('input',()=>{played=true;stopIntro();setProbe(+slider.value);});
+
+// 指针：在剖面上移动（或按住拖动）即移动探针；键盘走上面的原生滑块
+const hit=$('m5-hit');
+const toIndex=e=>{
+  const ctm=svg.getScreenCTM();
+  if(!ctm)return probe;
+  const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const p=pt.matrixTransform(ctm.inverse());
+  return Math.round((p.x-PX0)/(PX1-PX0)*(N-1));
+};
+const onMove=e=>{played=true;stopIntro();setProbe(toIndex(e));};
+hit.addEventListener('pointerdown',onMove);
+hit.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)onMove(e);});
+
+/* ================= ③ 二维小图 ================= */
+const IW=13,IH=9,IC=9,IY=436,IX=[18,160,302];
+const img=[];
+for(let y=0;y<IH;y++){                            // 竖直边（第 7 列起变亮）+ 第 3 列第 4 行一个亮点
+  const row=[];
+  for(let x=0;x<IW;x++){let v=x<7?40:200;if(x===3&&y===4)v=255;row.push(v);}
+  img.push(row);
+}
+const imB=conv2d(img,b2);                         // 均值核：直接用 7×7 核算一遍
+const imG=blur(img,K,SG);                         // 高斯核：可分离高斯模糊（先横后竖）
+function drawImg(id,x0,im){
+  const g=$(id);
+  for(let y=0;y<IH;y++)for(let x=0;x<IW;x++)
+    el('rect',{x:x0+x*IC,y:IY+y*IC,width:IC-1,height:IC-1,fill:gray(im[y][x])},g);
+}
+drawImg('m5-im0',IX[0],img);
+drawImg('m5-im1',IX[1],imB);
+drawImg('m5-im2',IX[2],imG);
+
+const hl=[$('m5-hl0'),$('m5-hl1'),$('m5-hl2')],iread=$('m5-iread');
+const IDLE='把指针移到小图上：同一像素在三幅图里的亮度';
+function clearPix(){hl.forEach(h=>h.setAttribute('display','none'));iread.textContent=IDLE;}
+for(const r of svg.querySelectorAll('.hit[data-k]')){
+  const k=+r.dataset.k;
+  r.addEventListener('pointermove',e=>{
+    const ctm=svg.getScreenCTM();
+    if(!ctm)return;
+    const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+    const p=pt.matrixTransform(ctm.inverse());
+    const x=clamp(Math.floor((p.x-IX[k])/IC),0,IW-1),y=clamp(Math.floor((p.y-IY)/IC),0,IH-1);
+    hl.forEach((h,j)=>set(h,{x:(IX[j]+x*IC-0.5).toFixed(1),y:(IY+y*IC-0.5).toFixed(1),width:IC+1,height:IC+1,display:''}));
+    tsp(iread,[
+      ['像素 ('+x+', '+y+')：',DIM],
+      ['原图 ',DIM],[String(Math.round(img[y][x])),TXT],
+      ['  均值核 ',DIM],[String(Math.round(imB[y][x])),ACC],
+      ['  高斯核 ',DIM],[String(Math.round(imG[y][x])),LIGHT]
+    ]);
+  });
+  r.addEventListener('pointerleave',clearPix);
+}
+clearPix();
+
+/* ================= 启动 ================= */
+if(!reduce&&'IntersectionObserver' in window){
+  // 卡片第一次进入视口时才播放扫描；用户先操作了就直接看完整结果
+  clip.setAttribute('width','0');
+  setProbe(0);
+  const io=new IntersectionObserver(entries=>{
+    if(entries.some(en=>en.isIntersecting)){io.disconnect();if(!played)intro();}
+  },{threshold:0.25});
+  io.observe($('m5'));
+}else{
+  setProbe(0);
+  intro();
+}
+})();
+
+}catch(err){console.error('[m5] 图卡脚本出错',err);var c=document.getElementById('m5');if(c){var p=document.createElement('p');p.className='caption';p.style.color='#b91c1c';p.textContent='这个图卡的脚本出错了：'+(err&&err.message?err.message:err);c.appendChild(p);}}})();
+
+/* ===== m6 ===== */
+(function(){try{
+// m6：为什么噪声像钟——中心极限定理。
+// 样本 = N 个 [−0.5, 0.5) 均匀随机数之和（GD4.mulberry32，固定种子），M = 20000 个，分 64 格画直方图；
+// 叠加同均值、σ = √(N/12) 的高斯曲线（GD4.pdf，按"每格期望样本数 = M · pdf · 格宽"缩放到柱高）。
+(function(){
+'use strict';
+const {$,el,set,fmt,clamp,reduce,mulberry32,pdf}=window.GD4;
+
+// 文字颜色（与公共类 .lbl-* 一致）
+const ACC='#ff8f8f',LIGHT='#ffe2a8',DIM='#8ea2be',TXT='#c9d5e3';
+
+// 用若干着色片段填一段文字（只走 textContent，不拼 HTML）
+function tsp(node,parts){
+  while(node.firstChild)node.removeChild(node.firstChild);
+  for(const p of parts){
+    const t=el('tspan',{},node);
+    t.textContent=p[0];
+    if(p[1])t.setAttribute('fill',p[1]);
+  }
+}
+
+const M=20000,BINS=64,HALF=3.5;                 // 样本数、格子数、横轴画到 ±3.5σ
+const PX0=34,PX1=426,PY0=44,PY1=304,CX=(PX0+PX1)/2;
+const BASE_SEED=20261223;
+let N=5,seed=BASE_SEED,redo=0,raf=0,done=0;   // redo：换过几次种子（每点一次"重新抽样"加 1）
+
+// 标准正态落在 ±k 内的概率：对 GD4.pdf 做 Simpson 数值积分（不硬编码 68 / 95 / 99.7）
+function gaussWithin(k){
+  const n=400,h=2*k/n;
+  let s=pdf(-k,1)+pdf(k,1);
+  for(let i=1;i<n;i++)s+=pdf(-k+i*h,1)*(i%2?4:2);
+  return s*h/3;
+}
+const THEO=[1,2,3].map(gaussWithin);
+
+// 抽样 + 统计：均值、标准差、64 格计数、落在 ±kσ 内的样本数、范围外的样本数
+function compute(){
+  const rnd=mulberry32(seed),a=new Float64Array(M);
+  for(let i=0;i<M;i++){let s=0;for(let j=0;j<N;j++)s+=rnd()-0.5;a[i]=s;}
+  let m=0;for(let i=0;i<M;i++)m+=a[i];m/=M;
+  let v=0;for(let i=0;i<M;i++)v+=(a[i]-m)*(a[i]-m);
+  const sig=Math.sqrt(N/12),L=HALF*sig,dx=2*L/BINS,cnt=new Array(BINS).fill(0),within=[0,0,0];
+  let outside=0;
+  for(let i=0;i<M;i++){
+    const x=a[i],b=Math.floor((x+L)/dx);
+    if(b>=0&&b<BINS)cnt[b]++;else outside++;
+    for(let k=0;k<3;k++)if(Math.abs(x-m)<=(k+1)*sig)within[k]++;
+  }
+  return {mean:m,sd:Math.sqrt(v/M),sig,cnt,within,outside};
+}
+
+// 纵轴上限取整到 50 / 100 的倍数，刻度好读
+const nice=v=>{const step=v<1000?50:100;return Math.ceil(v/step)*step;};
+
+// 图例（只建一次）
+const lg=$('m6-legend');
+el('rect',{x:40,y:48,width:14,height:10,rx:2,class:'lg-box'},lg);
+let lt=el('text',{x:59,y:58,class:'lbl lbl-s lbl-dim'},lg);
+lt.textContent='样本直方图（柱高 = 样本数）';
+el('line',{x1:240,x2:258,y1:54,y2:54,class:'lg-line'},lg);
+lt=el('text',{x:263,y:58,class:'lbl lbl-s lbl-light'},lg);
+lt.textContent='高斯曲线 σ = √(N/12)';
+
+function render(){
+  cancelAnimationFrame(raf);
+  clearTimeout(done);
+  const st=compute(),mean=st.mean,sd=st.sd,sig=st.sig,cnt=st.cnt,within=st.within,outside=st.outside;
+  const L=HALF*sig,dx=2*L/BINS,sx=(PX1-PX0)/(2*L),bw=(PX1-PX0)/BINS,H=PY1-PY0;
+  const peak=M*pdf(0,sig)*dx;                   // 曲线峰值 = 中心的每格期望样本数
+  const yMax=nice(1.14*Math.max(peak,Math.max.apply(null,cnt)));
+  const fx=x=>(CX+x*sx).toFixed(1),fy=y=>(PY1-H*y/yMax).toFixed(1);
+
+  $('m6-title').textContent=(N===1?'1 个均匀随机数（不相加）':N+' 个均匀随机数相加')+'，重复 '+M+' 次（'+BINS+' 格直方图）';
+
+  // 面积带：±3σ / ±2σ / ±1σ 由外向内叠加，越靠中心越亮；竖虚线标 ±kσ；均值线单独一组
+  const gB=$('m6-gBands'),gM=$('m6-gMean');
+  gB.replaceChildren();gM.replaceChildren();
+  [[3,'band3'],[2,'band2'],[1,'band1']].forEach(bk=>{
+    el('rect',{x:fx(-bk[0]*sig),y:PY0,width:(2*bk[0]*sig*sx).toFixed(1),height:H,class:bk[1]},gB);
+  });
+  [1,2,3].forEach(k=>[-1,1].forEach(s=>el('line',{x1:fx(s*k*sig),x2:fx(s*k*sig),y1:PY0,y2:PY1,class:'sig'},gB)));
+  el('line',{x1:fx(mean),x2:fx(mean),y1:PY0,y2:PY1,class:'mean'},gM);
+
+  // 柱：最终高度先存进 data-h，动画时再写 height
+  const g=$('m6-gBars');
+  g.replaceChildren();
+  const bars=cnt.map((c,i)=>{
+    const r=el('rect',{x:(PX0+i*bw+0.5).toFixed(2),y:PY1,width:(bw-1).toFixed(2),height:0,class:'hist'},g);
+    r.dataset.h=(H*c/yMax).toFixed(1);
+    return r;
+  });
+
+  // 曲线：每格期望样本数 = M · pdf(x − 均值, σ) · 格宽
+  const curve=$('m6-curve');
+  let d='';
+  for(let i=0;i<=200;i++){
+    const x=-L+2*L*i/200;
+    d+=(i?'L':'M')+fx(x)+' '+fy(M*pdf(x-mean,sig)*dx);
+  }
+  curve.setAttribute('d',d);
+
+  // 坐标轴刻度：纵轴 0 与上限，横轴以 σ 为单位
+  $('m6-y1').textContent=String(yMax);
+  const gT=$('m6-gTicks');
+  gT.replaceChildren();
+  for(let k=-3;k<=3;k++){
+    const x=fx(k*sig);
+    el('line',{x1:x,x2:x,y1:304,y2:308,class:'axis'},gT);
+    const t=el('text',{x:x,y:320,'text-anchor':'middle',class:'lbl lbl-s lbl-mono '+(k===0?'lbl-light':'lbl-dim')},gT);
+    t.textContent=k===0?'0':(k<0?'−':'')+(Math.abs(k)===1?'':String(Math.abs(k)))+'σ';
+  }
+
+  // 读数：全部来自本次抽样
+  const r2=[['样本均值 ',DIM],[fmt(mean,3),TXT],['  ·  样本标准差 ',DIM],[fmt(sd,3),TXT],['（理论 ',DIM],[fmt(sig,3),LIGHT],['）',DIM]];
+  if(outside)r2.push(['  ·  范围外 ',DIM],[String(outside),ACC],[' 个',DIM]);
+  tsp($('m6-r1'),[['N = '+N+'  ',TXT],[N===1?'1 个均匀随机数本身':N+' 个均匀随机数相加',DIM],['  ·  σ = √(N/12) = ',DIM],[fmt(sig,2),LIGHT]]);
+  tsp($('m6-r2'),r2);
+  tsp($('m6-r3'),[['落在 ±1σ / ±2σ / ±3σ 内的样本：',DIM],[within.map(c=>fmt(100*c/M,1)+'%').join(' / '),TXT]]);
+  tsp($('m6-r4'),[['同 σ 的高斯曲线：',DIM],[THEO.map(p=>fmt(100*p,1)+'%').join(' / '),LIGHT],['（N 越大越接近）',DIM]]);
+
+  // 动画：柱子长高、曲线随后淡入；必须能结束，减少动态效果时直接出结果
+  const finish=()=>{cancelAnimationFrame(raf);bars.forEach(r=>r.setAttribute('height',r.dataset.h));curve.setAttribute('opacity','1');};
+  if(reduce){finish();return;}
+  const T=520,t0=performance.now(),ease=x=>1-Math.pow(1-x,3);
+  curve.setAttribute('opacity','0');
+  const tick=now=>{
+    const p=clamp((now-t0)/T,0,1),e=ease(p);
+    bars.forEach(r=>r.setAttribute('height',(r.dataset.h*e).toFixed(1)));
+    curve.setAttribute('opacity',clamp((p-0.45)/0.55,0,1).toFixed(2));
+    if(p<1)raf=requestAnimationFrame(tick);else finish();
+  };
+  raf=requestAnimationFrame(tick);
+  done=setTimeout(finish,T+120);
+}
+
+/* ================= 事件 ================= */
+const sec=$('m6'),chips=Array.from(sec.querySelectorAll('.m6-n'));
+function syncChips(){
+  chips.forEach(b=>{const on=+b.dataset.n===N;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+}
+chips.forEach(b=>b.addEventListener('click',()=>{N=+b.dataset.n;syncChips();render();}));
+$('m6-redo').addEventListener('click',()=>{redo++;seed=BASE_SEED+redo*7919;render();});
+$('m6-bands').addEventListener('change',e=>{$('m6-gBands').style.display=e.target.checked?'':'none';});
+
+syncChips();
+render();
+})();
+
+}catch(err){console.error('[m6] 图卡脚本出错',err);var c=document.getElementById('m6');if(c){var p=document.createElement('p');p.className='caption';p.style.color='#b91c1c';p.textContent='这个图卡的脚本出错了：'+(err&&err.message?err.message:err);c.appendChild(p);}}})();
+</script>
+</body>
+</html>
