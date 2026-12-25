@@ -2766,7 +2766,8 @@ function render(){
   [1,2,3].forEach(k=>[-1,1].forEach(s=>el('line',{x1:fx(s*k*sig),x2:fx(s*k*sig),y1:PY0,y2:PY1,class:'sig'},gB)));
   el('line',{x1:fx(mean),x2:fx(mean),y1:PY0,y2:PY1,class:'mean'},gM);
 
-  // 柱：最终高度先存进 data-h，动画时再写 height
+  // 柱：最终高度先存进 data-h，动画时再写 height / y。
+  // SVG 的 rect 是从 y 往下长的：高度变多少，顶边 y 就要上移多少。只改 height 不改 y，柱子会长到基线以下、被裁掉看不见
   const g=$('m6-gBars');
   g.replaceChildren();
   const bars=cnt.map((c,i)=>{
@@ -2774,6 +2775,7 @@ function render(){
     r.dataset.h=(H*c/yMax).toFixed(1);
     return r;
   });
+  const setBar=(r,h)=>{r.setAttribute('height',h.toFixed(1));r.setAttribute('y',(PY1-h).toFixed(1));};
 
   // 曲线：每格期望样本数 = M · pdf(x − 均值, σ) · 格宽
   const curve=$('m6-curve');
@@ -2804,13 +2806,13 @@ function render(){
   tsp($('m6-r4'),[['同 σ 的高斯曲线：',DIM],[THEO.map(p=>fmt(100*p,1)+'%').join(' / '),LIGHT],['（N 越大越接近）',DIM]]);
 
   // 动画：柱子长高、曲线随后淡入；必须能结束，减少动态效果时直接出结果
-  const finish=()=>{cancelAnimationFrame(raf);bars.forEach(r=>r.setAttribute('height',r.dataset.h));curve.setAttribute('opacity','1');};
+  const finish=()=>{cancelAnimationFrame(raf);bars.forEach(r=>setBar(r,+r.dataset.h));curve.setAttribute('opacity','1');};
   if(reduce){finish();return;}
   const T=520,t0=performance.now(),ease=x=>1-Math.pow(1-x,3);
   curve.setAttribute('opacity','0');
   const tick=now=>{
     const p=clamp((now-t0)/T,0,1),e=ease(p);
-    bars.forEach(r=>r.setAttribute('height',(r.dataset.h*e).toFixed(1)));
+    bars.forEach(r=>setBar(r,r.dataset.h*e));
     curve.setAttribute('opacity',clamp((p-0.45)/0.55,0,1).toFixed(2));
     if(p<1)raf=requestAnimationFrame(tick);else finish();
   };
